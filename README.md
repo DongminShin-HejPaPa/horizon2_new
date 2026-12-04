@@ -30,9 +30,10 @@ npm run build     # dist/ (정적 파일, 하위 경로 배포 가능)
 | `src/game/systems` | 시장 경제, 바람, 항해, 교역 항로 자동 운항, 해상 이벤트, NPC 함대, 의뢰, 스토리 |
 | `src/battle` | 격자 해전과 일기토 (지연 로딩) |
 | `src/ui` | 화면·시설·패널·모달 |
+| `src/audio` | 국가·지역별 오리지널 배경음악 14곡과 실시간 합성 엔진 (첫 터치 후 지연 로딩) |
 | `src/game/cloud.ts` | 클라우드 저장 동기화 (선장 이름, 자동·수동 저장, 기기 간 충돌 선택) |
 | `server/` | 클라우드 저장 서버 (Google Apps Script) |
 | `scripts` | 지도 데이터(`npm run map`)와 항구 간 해로 거리표(`npm run seadist`) 생성 |
-| `scripts/dev` | 자동 플레이 봇(`npx tsx scripts/dev/sim.ts elena 3000`), 전투·경제 점검 스크립트 |
+| `scripts/dev` | 자동 플레이 봇(`npx tsx scripts/dev/sim.ts elena 3000`), 전투·경제·악보(`music-check.ts`) 점검 스크립트 |
 
 지도 데이터: Natural Earth (public domain).

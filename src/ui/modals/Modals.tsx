@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { setScene } from '../../audio';
 import { useUI, closeModal, G, setUI, toast, openModal, emit } from '../../game/store';
 import { Modal } from '../kit/Modal';
 import { Icon } from '../kit/Icon';
@@ -293,6 +294,7 @@ function BattleResult({ r }: { r: BattleSummary }) {
 
 function EndingModal() {
   const g = G;
+  useEffect(() => setScene('title'), []);
   const h = HERO[g.hero];
   return (
     <Modal sub="Finis" title={`${h.name}의 항해`} wide

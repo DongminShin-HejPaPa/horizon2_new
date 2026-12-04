@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { setScene } from '../../audio';
 import { HEROES, STAT_NAMES } from '../../game/data/people';
 import { SHIP } from '../../game/data/ships';
 import { PORT } from '../../game/data/ports';
@@ -14,6 +15,7 @@ import { Icon } from '../kit/Icon';
 export function NewGame() {
   const [sel, setSel] = useState<HeroId>('elena');
   const h = HEROES.find((x) => x.id === sel)!;
+  useEffect(() => setScene('title'), []);
   const start = () => {
     newGame(sel);
     save();

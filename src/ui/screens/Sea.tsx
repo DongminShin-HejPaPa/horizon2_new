@@ -14,6 +14,7 @@ import { distKm, isIce } from '../../map/geo';
 import type { Pt } from '../../map/path';
 import { jo } from '../../game/josa';
 import { chapterGoal } from '../../game/systems/story';
+import { setScene } from '../../audio';
 
 interface Preview { pts: Pt[]; dest: string | null; days: number; label: string }
 
@@ -23,6 +24,7 @@ export function SeaScreen() {
   const [pv, setPv] = useState<Preview | null>(null);
   useEffect(() => { mapCtl.preview = pv ? { pts: pv.pts, dest: pv.dest } : null; }, [pv]);
   useEffect(() => () => { mapCtl.preview = null; }, []);
+  useEffect(() => setScene('sea'), []);
   // A standing trade route sails on by itself once events are dealt with, unless the captain holds it.
   useEffect(() => {
     const a = G?.auto;

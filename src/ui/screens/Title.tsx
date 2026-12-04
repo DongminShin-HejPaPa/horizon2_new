@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { MapView } from '../MapView';
 import { setUI, toast } from '../../game/store';
 import { hasSave, load, saveInfo } from '../../game/save';
@@ -7,6 +7,7 @@ import { Icon } from '../kit/Icon';
 import { fmt } from '../../game/rules';
 import { claim, cloudOn, useCloud } from '../../game/cloud';
 import { CaptainForm, statusText } from '../cloud/Captain';
+import { setMusic, setScene, useMusic } from '../../audio';
 
 export function goFullscreen() {
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -28,6 +29,8 @@ export function Title() {
   const info = saveInfo();
   const saved = hasSave() && !!info;
   const askName = cloudOn && !profile && !skipped;
+  const music = useMusic();
+  useEffect(() => setScene('title'), []);
 
   const cont = () => {
     goFullscreen();
@@ -91,6 +94,9 @@ export function Title() {
           </div>
         )}
       </div>
+      <button class="title-sound icon-btn" onClick={() => setMusic(!music)} aria-label={music ? '음악 끄기' : '음악 켜기'}>
+        <Icon name={music ? 'sound' : 'mute'} />
+      </button>
       <div class="title-foot fell">Mare incognitum · 미지의 바다가 기다린다</div>
     </div>
   );

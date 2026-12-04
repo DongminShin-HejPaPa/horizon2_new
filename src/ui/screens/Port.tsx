@@ -1,4 +1,6 @@
+import { useEffect } from 'preact/hooks';
 import { useGame, useUI, setUI } from '../../game/store';
+import { setScene, themeForPort } from '../../audio';
 import { PORT } from '../../game/data/ports';
 import { NATIONS } from '../../game/data/world';
 import { Icon } from '../kit/Icon';
@@ -33,6 +35,8 @@ export function facilitiesFor(pid: string) {
 export function PortScreen() {
   const g = useGame();
   const ui = useUI();
+  const pid = g?.at.port;
+  useEffect(() => { if (pid) setScene(themeForPort(pid)); }, [pid]);
   if (!g || !g.at.port) return null;
   const p = PORT[g.at.port];
   const fac = facilitiesFor(p.id);

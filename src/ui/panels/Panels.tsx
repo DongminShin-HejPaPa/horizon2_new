@@ -16,6 +16,7 @@ import { Crest, Monogram } from '../kit/Crest';
 import { QuestCard } from '../port/Guild';
 import { RoutePanel } from './RoutePanel';
 import { CloudCard } from '../cloud/Captain';
+import { setMusic, useMusic } from '../../audio';
 import { goFullscreen } from '../screens/Title';
 import type { Role, StatKey } from '../../game/types';
 
@@ -241,12 +242,14 @@ function Log() {
 
 function Menu() {
   const g = useGame();
+  const music = useMusic();
   const [confirm, setConfirm] = useState(false);
   return (
     <div class="menu-grid">
     <div class="menu-list">
       <button class="btn ghost" onClick={() => { save(); toast('항해 기록을 저장했다.', 'good'); }}><Icon name="save" /> 지금 저장</button>
       <button class="btn ghost" onClick={goFullscreen}><Icon name="expand" /> 전체 화면</button>
+      <button class="btn ghost" onClick={() => setMusic(!music)}><Icon name={music ? 'sound' : 'mute'} /> 음악 {music ? '끄기' : '켜기'}</button>
       <button class="btn ghost" onClick={() => { save(); setUI({ screen: 'title', panel: null }); }}><Icon name="back" /> 저장하고 타이틀로</button>
       {!confirm ? <button class="btn ghost" onClick={() => setConfirm(true)}><Icon name="close" /> 기록 지우고 새로 시작</button> : (
         <div class="callout"><span class="small serif">{HERO[g.hero].name}의 항해 기록이 모두 지워진다.</span>

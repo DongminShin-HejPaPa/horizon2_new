@@ -7,6 +7,7 @@ import { drawShip } from '../ui/MapView';
 import { paperNoise } from '../map/render';
 import { Icon } from '../ui/kit/Icon';
 import { Duel } from './Duel';
+import { setScene } from '../audio';
 
 function useBattle() {
   const [, set] = useState(0);
@@ -15,6 +16,7 @@ function useBattle() {
 }
 
 export default function BattleScreen() {
+  useEffect(() => setScene('battle'), []);
   const b = useBattle();
   const cv = useRef<HTMLCanvasElement>(null);
   const [target, setTarget] = useState<number | null>(null);

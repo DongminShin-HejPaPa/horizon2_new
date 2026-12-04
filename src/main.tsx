@@ -22,7 +22,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE
 }
 
 if (import.meta.env.DEV) {
-  Promise.all([import('./game/store'), import('./game/systems/npc'), import('./ui/MapView'), import('./battle/engine'), import('./game/cloud'), import('./game/save'), import('./game/systems/story'), import('./game/game'), import('./game/systems/fog')]).then(([store, npc, map, battle, cloud, saveMod, story, game, fog]) => {
-    (window as unknown as { __h: unknown }).__h = { store, npc, map, battle, cloud, save: saveMod, story, game, fog };
+  Promise.all([import('./game/store'), import('./game/systems/npc'), import('./ui/MapView'), import('./battle/engine'), import('./game/cloud'), import('./game/save'), import('./game/systems/story'), import('./game/game'), import('./game/systems/fog'), import('./audio')]).then(([store, npc, map, battle, cloud, saveMod, story, game, fog, audio]) => {
+    (window as unknown as { __h: unknown }).__h = { store, npc, map, battle, cloud, save: saveMod, story, game, fog, audio };
   });
 }
