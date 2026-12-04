@@ -13,8 +13,8 @@ import type { SeaEvent } from '../../game/systems/events';
 import type { Scene } from '../../game/systems/story';
 import { estimateDays, planRoute, setRoute } from '../../game/systems/sailing';
 import { buySupplies, depart, enterPort, renameShip, supplyCostFor } from '../../game/game';
-import { fleetPower, isHostile, npcById, playerPower, tribute, tryEscape } from '../../game/systems/npc';
-import { fmt, supplyDays, freeCap, crewMin } from '../../game/rules';
+import { isHostile, npcById, odds, oddsLabel, surrenderCargo, tribute, tryEscape } from '../../game/systems/npc';
+import { fmt, supplyDays, freeCap, crewMin, fleetCap, consignUnits, DAILY_RATION } from '../../game/rules';
 import { mapCtl } from '../MapView';
 import { startBattle } from '../../battle/engine';
 import { fmtDate } from '../../game/data/world';
@@ -22,6 +22,7 @@ import type { Pt } from '../../map/path';
 import { save } from '../../game/save';
 import { jo } from '../../game/josa';
 import { ConflictModal } from '../cloud/Captain';
+import { stopAuto } from '../../game/systems/traderoute';
 
 export function Modals() {
   const ui = useUI();
@@ -59,7 +60,11 @@ function RouteModal({ dest }: { dest: string }) {
   const sd = supplyDays();
   const c = supplyCostFor(need);
   const fits = c.w + c.f <= freeCap();
+  // the most days of water and food the hold could carry if it held nothing else
+  const holdDays = Math.floor((fleetCap() - consignUnits() - Object.values(G.cargo).reduce((a, l) => a + l.qty, 0)) / (Math.max(1, G.crew) * DAILY_RATION * 2));
+  const tooFar = holdDays < r.days * 1.1;
   const go = () => {
+    if (G.auto?.on) stopAuto();
     if (!depart()) { closeModal(); return; }
     setRoute(r.pts as Pt[], dest);
     mapCtl.follow = true;
@@ -79,7 +84,10 @@ function RouteModal({ dest }: { dest: string }) {
         <dt>현재 보급</dt><dd class={`num ${sd < r.days * 1.15 ? 'loss' : 'gain'}`}>{sd}일분</dd>
         <dt>선원</dt><dd class={`num ${g.crew < crewMin() ? 'loss' : ''}`}>{g.crew}명 {g.crew < crewMin() ? '(부족)' : ''}</dd>
       </dl>
-      {sd < need && (
+      {tooFar && (
+        <p class="small loss serif" style="margin:.6rem 0 0">이 함대는 물과 식량을 {holdDays}일분까지만 실을 수 있다. 중간 항구에 들러 보급하며 가자.</p>
+      )}
+      {sd < need && !tooFar && (
         <div class="callout">
           <span class="small serif">여유 있게 {need}일분으로 채우려면 식수 {c.w}, 식량 {c.f} · <b class="num">{fmt(c.cost)}</b></span>
           <button class="btn sm" disabled={c.cost > g.gold || !fits} onClick={() => { buySupplies(c.w, c.f); emit(); }}>{fits ? '보급하기' : '선창 부족'}</button>
@@ -105,8 +113,7 @@ function FleetModal({ id, approach }: { id: number; approach: boolean }) {
   const [msg, setMsg] = useState<string | null>(null);
   if (!f) { closeModal(); return null; }
   const hostile = isHostile(f);
-  const ratio = fleetPower(f.ships) / Math.max(1, playerPower());
-  const est = ratio > 1.5 ? ['압도적 열세', 'loss'] : ratio > 1.1 ? ['열세', 'loss'] : ratio > 0.8 ? ['대등', ''] : ratio > 0.5 ? ['우세', 'gain'] : ['압도적 우세', 'gain'];
+  const est = oddsLabel(odds(f));
   const kindName = f.kind === 'pirate' ? '해적' : f.kind === 'boss' ? '해적 두목' : f.kind === 'navy' ? '해군' : '상선';
   const counts: Record<string, number> = {};
   for (const s of f.ships) counts[s.type] = (counts[s.type] ?? 0) + 1;
@@ -122,6 +129,12 @@ function FleetModal({ id, approach }: { id: number; approach: boolean }) {
     toast(`통행료 ${fmt(t)}를 내고 지나갔다.`);
     closeModal(); setUI({ paused: false }); emit();
   };
+  const hasGoods = Object.keys(G.cargo).length > 0;
+  const giveCargo = () => {
+    surrenderCargo(f);
+    toast('선창의 화물을 넘겨주고 목숨을 건졌다.', 'bad');
+    closeModal(); setUI({ paused: false }); emit();
+  };
   const hail = () => {
     if (f.kind === 'merchant') {
       const g = Object.keys(f.cargo ?? {})[0];
@@ -133,7 +146,9 @@ function FleetModal({ id, approach }: { id: number; approach: boolean }) {
     <Modal sub={approach ? 'Hostes appropinquant' : 'Classis'} title={f.kind === 'boss' ? '검은 돛 — 바르텔' : f.name} tone={hostile ? 'bad' : undefined}
       onClose={approach ? undefined : () => { closeModal(); }}
       foot={approach ? <>
-        {f.kind === 'pirate' && <button class="btn ghost" onClick={pay}>통행료 {fmt(tribute(f))}</button>}
+        {f.kind === 'pirate' && (G.gold >= tribute(f) || !hasGoods
+          ? <button class="btn ghost" disabled={G.gold < tribute(f)} onClick={pay}>통행료 {fmt(tribute(f))}</button>
+          : <button class="btn ghost" onClick={giveCargo}>화물을 넘긴다</button>)}
         <button class="btn ghost" onClick={escape}>도주</button>
         <button class="btn red" onClick={fight}><Icon name="sword" /> 교전</button>
       </> : <>
@@ -173,7 +188,8 @@ function DiscoveryModal({ id }: { id: string }) {
 function SceneModal({ s }: { s: Scene }) {
   const [i, setI] = useState(0);
   const line = s.lines[i];
-  const heroFirst = HERO[G.hero].name.split(' ')[0];
+  // the three captains speak with their seals; everyone else with a monogram
+  const seal = (who: string) => (Object.keys(HERO) as (keyof typeof HERO)[]).find((id) => HERO[id].name.split(' ')[0] === who);
   const next = () => {
     if (i < s.lines.length - 1) setI(i + 1);
     else { closeModal(); if (s.ending) openModal('ending'); }
@@ -190,7 +206,7 @@ function SceneModal({ s }: { s: Scene }) {
         <div class="scene-body">
           {line.who ? (
             <div class="flex gap" style="align-items:flex-start">
-              {line.who === heroFirst ? <Crest hero={G.hero} size={54} /> : <Monogram name={line.who} size={50} />}
+              {seal(line.who) ? <Crest hero={seal(line.who)!} size={54} /> : <Monogram name={line.who} size={50} />}
               <div class="f1">
                 <div class="scene-who serif">{line.who}</div>
                 <p class="serif scene-text" key={i}>{line.text}</p>
@@ -250,7 +266,7 @@ function WreckModal() {
     setUI({ screen: 'port', facility: 'harbor' });
   };
   return (
-    <Modal sub="Naufragium" title="유령선" tone="bad" foot={<button class="btn" onClick={recover}>…</button>}>
+    <Modal sub="Naufragium" title="유령선" tone="bad" foot={<button class="btn" onClick={recover}>{PORT[G.lastPort].name}에서 다시 시작</button>}>
       <p class="serif">갑판 위에 움직이는 사람이 아무도 없다. 표류하던 배는 지나가던 어선에 발견되어 {PORT[G.lastPort].name}까지 끌려갔다. 화물은 모두 사라졌고, 남은 돈의 일부를 구조비로 치렀다.</p>
     </Modal>
   );

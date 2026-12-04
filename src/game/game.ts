@@ -6,13 +6,14 @@ import { SHIP, CANNON, SHIP_NAMES } from './data/ships';
 import { PORT, PORTS } from './data/ports';
 import { NATION_IDS, TITLES, dayFromDate } from './data/world';
 import { DISCOVERY } from './data/discoveries';
-import { clamp, crewMax, fleetCap, freeCap, maxShips, pick, portEco, usedCap, DAILY_RATION } from './rules';
+import { clamp, crewMax, fleetCap, freeCap, maxShips, pick, portEco, usedCap, DAILY_RATION, shipName } from './rules';
 import { reveal, revealRect, resetFog } from './systems/fog';
 import { addFame, addXp, log, nextRank } from './systems/progress';
 import { WATER_PRICE, FOOD_PRICE } from './systems/economy';
 import { nearestSea } from '../map/geo';
 import { storyCheck } from './systems/story';
 import { save } from './save';
+import { revealChart } from './chart';
 
 export function makeShip(type: string, name: string, guns?: number, cannon = 'falconet'): Ship {
   const t = SHIP[type];
@@ -50,6 +51,7 @@ export function newGame(hero: HeroId) {
   for (const r of h.reveal) revealRect(r[0], r[1], r[2], r[3]);
   for (const id of g.knownPorts) { const q = PORT[id]; reveal(q.lon, q.lat, 1.2); }
   log(`${h.name}, ${p.name}에서 항해를 시작하다.`, 'story');
+  storyCheck('start'); // the first objective shows on the chart from the very start
   emit();
 }
 
@@ -74,7 +76,7 @@ export function enterPort(pid: string) {
     addFame('explore', 10);
   }
   G.morale = clamp(G.morale + 6, 0, 100);
-  G.npc = G.npc.filter((n) => n.kind === 'boss' || n.questId);
+  G.npc = G.npc.filter((n) => n.kind === 'boss' || n.questId || n.story);
   completeDeliveries(pid);
   log(`${p.name}에 입항했다.`, 'sea');
   storyCheck('port');
@@ -96,11 +98,26 @@ function completeDeliveries(pid: string) {
   G.quests = G.quests.filter((q) => !done.includes(q));
 }
 
+/** Fewest hands that can take the fleet out of harbour. */
+export function departMin() { return Math.ceil(G.fleet.reduce((a, s) => a + SHIP[s.type].crewMin, 0) * 0.5); }
+
+/** A captain who cannot pay for hands is never stranded: dockside volunteers sign on for a share of the voyage. */
+export function volunteers() {
+  const need = departMin() - G.crew;
+  if (need <= 0) return 0;
+  G.crew += need;
+  G.morale = clamp(G.morale - 10, 0, 100);
+  log(`돈 대신 항해의 몫을 약속하고 부두의 일꾼 ${need}명을 태웠다.`, 'sea');
+  toast(`부두의 일꾼 ${need}명이 몫을 약속받고 승선했다. (사기 −10)`);
+  emit();
+  return need;
+}
+
 export function depart() {
   const pid = G.at.port;
   if (!pid) return false;
-  if (G.crew < Math.ceil(G.fleet.reduce((a, s) => a + SHIP[s.type].crewMin, 0) * 0.5)) {
-    toast('선원이 너무 적어 출항할 수 없습니다.', 'bad');
+  if (G.crew < departMin()) {
+    toast(`선원이 너무 적어 출항할 수 없습니다. (최소 ${departMin()}명) 주점이나 항구에서 선원을 구하세요.`, 'bad');
     return false;
   }
   const p = PORT[pid];
@@ -125,6 +142,26 @@ export function buySupplies(water: number, food: number) {
   emit();
   return true;
 }
+/** Days of water and food the harbour's chandler will advance on credit to a captain who cannot pay. */
+export const CREDIT_DAYS = 12;
+export function creditQuote() {
+  const c = supplyCostFor(CREDIT_DAYS);
+  return { ...c, ok: (c.w || c.f) > 0 && c.cost > G.gold && c.w + c.f <= freeCap() };
+}
+/** Provisions on credit: added to the bank loan, so no captain is ever stranded without bread. */
+export function supplyOnCredit() {
+  const q = creditQuote();
+  if (!q.ok) return false;
+  const cost = Math.ceil(q.cost * 1.2);
+  G.water += q.w; G.food += q.f;
+  G.loan += cost;
+  if (!G.loanDue) G.loanDue = Math.floor(G.day) + 365;
+  log(`선구상에게 ${CREDIT_DAYS}일분 보급을 외상으로 받았다. (빚 ${cost.toLocaleString()})`, 'sea');
+  toast(`외상으로 ${CREDIT_DAYS}일분 보급을 받았다. 빚 ${cost.toLocaleString()}은 은행에서 갚자.`);
+  emit();
+  return true;
+}
+
 export function sellSupplies() {
   G.water = 0; G.food = 0; emit();
 }
@@ -210,9 +247,17 @@ export function buyShip(type: string, name?: string) {
   G.gold -= t.price;
   const used = new Set(G.fleet.map((s) => s.name));
   const nm = name || SHIP_NAMES.find((n) => !used.has(n)) || pick(SHIP_NAMES);
-  G.fleet.push(makeShip(type, nm, 0, 'falconet'));
+  // a new hull comes with a light battery of falconets; refit or strip it at the yard
+  const ship = makeShip(type, nm, Math.floor(t.guns / 2), 'falconet');
+  trimCargo();
+  G.fleet.push(ship);
   log(`${t.name} ${jo('"' + nm + '"', '을')} 구입했다.`);
-  toast(`${t.name} ${nm} 진수!`, 'good');
+  // the captain moves to a clearly bigger ship: the flagship leads, and losing it loses the battle
+  const size = (s: Ship) => SHIP[s.type].hp + SHIP[s.type].crewMax + SHIP[s.type].guns * 4;
+  if (size(ship) > size(G.fleet[0]) * 1.15) {
+    G.fleet = [ship, ...G.fleet.filter((s) => s !== ship)];
+    toast(`${t.name} ${nm} 진수! 더 큰 배라 기함으로 삼았다. (조선소에서 바꿀 수 있다)`, 'good', 4200);
+  } else toast(`${t.name} ${nm} 진수!`, 'good');
   emit();
   return true;
 }
@@ -268,15 +313,28 @@ export function renameShip(uid: number, name: string) {
 export function trimCargo() {
   let over = usedCap() - fleetCap();
   if (over <= 0) return;
+  const lost: string[] = [];
   const goods = Object.keys(G.cargo).sort((a, b) => G.cargo[a].cost - G.cargo[b].cost);
   for (const k of goods) {
     if (over <= 0) break;
     const d = Math.min(G.cargo[k].qty, over);
     G.cargo[k].qty -= d; over -= d;
+    lost.push(`${GOOD[k].name} ${d}`);
     if (G.cargo[k].qty <= 0) delete G.cargo[k];
   }
-  if (over > 0) { const w = Math.min(G.water, over / 2); G.water -= w; over -= w; }
-  if (over > 0) { G.food = Math.max(0, G.food - over); }
+  if (over > 0) { const w = Math.min(G.water, over / 2); G.water -= w; over -= w; lost.push(`식수 ${Math.round(w)}`); }
+  if (over > 0) { const f = Math.min(G.food, over); G.food -= f; lost.push(`식량 ${Math.round(f)}`); }
+  if (lost.length) { const t = `선창이 넘쳐 ${jo(lost.join(', '), '을')} 바다에 버렸다.`; toast(t, 'bad'); log(t); }
+}
+
+/** Make a ship the flagship (it leads the line in battle and keeps the fleet together). */
+export function setFlagship(uid: number) {
+  const i = G.fleet.findIndex((s) => s.uid === uid);
+  if (i <= 0) return;
+  const [s] = G.fleet.splice(i, 1);
+  G.fleet.unshift(s);
+  toast(`${jo(shipName(s), '을')} 기함으로 삼았다.`, 'good');
+  emit();
 }
 
 // ---------------- Shop ----------------
@@ -290,13 +348,7 @@ export function buyItem(id: string) {
   if (G.items.includes(id)) return;
   if (it.price > G.gold) { toast('자금이 부족합니다.', 'bad'); return; }
   G.gold -= it.price;
-  G.items.push(id);
-  if (CHART_AREAS[id]) {
-    for (const r of CHART_AREAS[id]) revealRect(r[0], r[1], r[2], r[3]);
-    for (const port of PORTS) {
-      for (const r of CHART_AREAS[id]) if (port.lon >= r[0] && port.lon <= r[2] && port.lat <= r[1] && port.lat >= r[3] && !G.knownPorts.includes(port.id)) G.knownPorts.push(port.id);
-    }
-  }
+  if (CHART_AREAS[id]) revealChart(id); else G.items.push(id);
   toast(`${jo(it.name, '을')} 손에 넣었다.`, 'good');
   emit();
 }
@@ -395,6 +447,8 @@ export function buyMarque() {
   emit();
 }
 
+/** At the home capital, an envoy can carry gifts to any court. */
+export function canSendEnvoy(pid: string) { const p = PORT[pid]; return !!p.capital && p.nation === G.nation; }
 export function donate(n: number, nation: NationId) {
   if (n > G.gold) return;
   G.gold -= n;
@@ -417,7 +471,13 @@ export function monthlyCheck() {
     const stipend = TITLES[G.rank].stipend;
     if (stipend) G.gold += stipend;
     if (G.deposit > 0) G.deposit = Math.round(G.deposit * 1.005);
-    if (G.loan > 0) G.loan = Math.round(G.loan * 1.02);
+    if (G.loan > 0) {
+      const late = G.loanDue > 0 && G.day > G.loanDue;
+      G.loan = Math.round(G.loan * (late ? 1.04 : 1.02));
+      if (late) toast('대출 상환 기한이 지나 이자가 두 배로 붙었다. 은행에서 갚자.', 'bad');
+    }
+    // old grudges fade: hostile nations soften a little each month
+    for (const n of NATION_IDS) if (n !== G.nation && G.relations[n] < 0) G.relations[n] = Math.min(0, G.relations[n] + 1.5);
   }
   G.flags.lastMonth = month;
   storyCheck('month');

@@ -93,7 +93,7 @@ export const PORTS: PortDef[] = [
   // ── 동남아시아 (8)
   P('pegu', '페구', 'Pegu', 16.45, 96.35, null, '버마', 8, 1, ['gems', 'rice', 'timber'], '황금 탑의 도시로 가는 강 하구. 루비 상인들이 은밀히 거래한다.'),
   P('ayutthaya', '아유타야', 'Odia', 13.45, 100.6, null, '시암', 8, 2, ['rice', 'timber', 'ivory', 'camphor'], '시암 왕국 수도로 이어지는 짜오프라야 강 어귀.'),
-  P('malacca', '말라카', 'Malaca', 2.18, 102.22, 'POR', '말레이', 8, 3, ['pepper', 'camphor', 'timber', 'calico'], '동서양 바닷길의 매듭. 해협을 지나는 모든 배가 이곳에서 계절풍을 기다린다.'),
+  P('malacca', '말라카', 'Malaca', 2.18, 102.22, 'POR', '말레이', 8, 3, ['pepper', 'clove', 'camphor', 'timber', 'calico'], '동서양 바닷길의 매듭. 해협을 지나는 모든 배가 이곳에서 계절풍을 기다린다.'),
   P('banten', '반텐', 'Bantam', -5.98, 106.12, null, '자와', 8, 2, ['pepper', 'rice', 'sandalwood'], '자와 섬 서쪽 끝의 후추 항구. 중국 정크와 아랍 다우가 함께 정박한다.'),
   P('brunei', '브루나이', 'Burnei', 4.95, 114.9, null, '보르네오', 8, 1, ['camphor', 'timber'], '물 위에 지은 마을의 왕국. 보르네오 숲의 장뇌가 귀하게 거래된다.'),
 

@@ -76,7 +76,7 @@ function Captain() {
           <div class="fellsc tiny muted">Propositum</div>
           <div class="serif" style="font-weight:800">{goal.title}</div>
           <div class="small serif">{goal.text}</div>
-          {goal.progress && <div class="meter red" style="margin-top:.4rem"><i style={`width:${Math.min(100, (goal.progress[0] / goal.progress[1]) * 100)}%`} /></div>}
+          {goal.progress && <div class="flex gap-s" style="align-items:center;margin-top:.4rem"><div class="meter red f1"><i style={`width:${Math.max(0, Math.min(100, (goal.progress[0] / goal.progress[1]) * 100))}%`} /></div><span class="tiny num muted">{fmt(goal.progress[0])}/{fmt(goal.progress[1])}</span></div>}
         </div>
       </section>
       <section>

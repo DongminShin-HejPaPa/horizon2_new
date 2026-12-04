@@ -1,6 +1,6 @@
 // Antique-chart renderer: cached raster tiles of coast, ripple water-lines,
 // portolan rhumb lines and compass roses, plus a fog-of-war layer.
-import { LAT_TOP, LAT_BOTTOM, getWorld, type Ring } from './geo';
+import { ICE, LAT_TOP, LAT_BOTTOM, getWorld, type Ring } from './geo';
 
 export const C = {
   sea: '#c7ccb6',
@@ -65,7 +65,8 @@ function ringPath(r: Ring, off: number): Path2D {
   const a = r.pts;
   p.moveTo(a[0] + off, a[1]);
   for (let i = 2; i < a.length; i += 2) p.lineTo(a[i] + off, a[i + 1]);
-  p.closePath();
+  // fills close every subpath anyway; leaving a seam piece open keeps the coast ink off the date line
+  if (!r.seam) p.closePath();
   return p;
 }
 
@@ -304,6 +305,23 @@ function paintRegion(ctx: CanvasRenderingContext2D, x0: number, y0: number, dw: 
         }
       }
     }
+  }
+
+  // pack ice: pale, cross-hatched, so it reads as closed water
+  setWorld();
+  for (const [w, n, e, s] of ICE) {
+    const l = Math.max(w, x0), rr = Math.min(e, x0 + dw), t = Math.min(n, y0), b = Math.max(s, y0 - dh);
+    if (l >= rr || b >= t) continue;
+    ctx.fillStyle = 'rgba(236,241,240,0.78)';
+    ctx.fillRect(l, b, rr - l, t - b);
+    ctx.strokeStyle = 'rgba(92,118,124,0.22)';
+    ctx.lineWidth = px(0.8);
+    const stepI = px(7);
+    ctx.save(); ctx.beginPath(); ctx.rect(l, b, rr - l, t - b); ctx.clip();
+    ctx.beginPath();
+    for (let x = Math.floor((l - (t - b)) / stepI) * stepI; x < rr; x += stepI) { ctx.moveTo(x, b); ctx.lineTo(x + (t - b), t); }
+    ctx.stroke();
+    ctx.restore();
   }
 
   if (any) {

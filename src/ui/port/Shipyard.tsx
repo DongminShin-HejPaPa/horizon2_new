@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { useGame, openModal } from '../../game/store';
 import { SHIP, CANNONS, CANNON } from '../../game/data/ships';
-import { buyShip, refitGuns, refitQuote, repairAll, repairCost, sellShip, shipValue, yardStock } from '../../game/game';
-import { fmt, maxShips, titleOf } from '../../game/rules';
+import { buyShip, refitGuns, refitQuote, repairAll, repairCost, sellShip, setFlagship, shipValue, yardStock } from '../../game/game';
+import { fmt, freeCap, maxShips, titleOf } from '../../game/rules';
 import { Icon } from '../kit/Icon';
 import type { Ship } from '../../game/types';
 
@@ -68,6 +68,8 @@ function ShipRow({ s, flagship }: { s: Ship; flagship: boolean }) {
   const [guns, setGuns] = useState(s.guns);
   const t = SHIP[s.type];
   const quote = refitQuote(s, cannon, guns);
+  const extraWeight = guns * CANNON[cannon].weight - s.guns * CANNON[s.cannon].weight;
+  const overflow = Math.max(0, extraWeight - freeCap());
   return (
     <div class="card-row" style="flex-direction:column;align-items:stretch">
       <div class="flex gap" style="align-items:center">
@@ -83,6 +85,7 @@ function ShipRow({ s, flagship }: { s: Ship; flagship: boolean }) {
         </div>
         <div class="col" style="gap:.35rem;align-items:flex-end">
           <button class="btn ghost sm" onClick={() => setOpen(!open)}><Icon name="cannon" /> 포 장착</button>
+          {!flagship && <button class="btn ghost sm" onClick={() => setFlagship(s.uid)}>기함으로</button>}
           {!flagship && <button class="btn ghost sm" onClick={() => sellShip(s.uid)}>매각 {fmt(shipValue(s))}</button>}
         </div>
       </div>
@@ -105,6 +108,7 @@ function ShipRow({ s, flagship }: { s: Ship; flagship: boolean }) {
             <span class={`num ${quote > 0 ? '' : 'gain'}`}>{quote > 0 ? `−${fmt(quote)}` : `+${fmt(-quote)}`}</span>
             <button class="btn sm" disabled={quote > g.gold || (cannon === s.cannon && guns === s.guns)} onClick={() => { refitGuns(s.uid, cannon, guns); setOpen(false); }}>장착</button>
           </div>
+          {overflow > 0 && <p class="tiny loss" style="margin:.4rem 0 0">포가 무거워 선창이 {overflow}만큼 모자라다. 장착하면 값싼 화물부터 그만큼 버리게 된다.</p>}
         </div>
       )}
     </div>

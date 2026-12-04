@@ -48,6 +48,10 @@ export interface NpcFleet {
   nation: NationId | null; name: string; captain: string; lon: number; lat: number; heading: number;
   dest: [number, number] | null; ships: NpcShip[]; speed: number; aware: number; cargo?: Record<string, number>;
   questId?: number; level: number; flee?: boolean; cooldown: number;
+  /** A fleet the story needs; beating it sets flags.beat_<story>. */
+  story?: string;
+  /** Waters it keeps to (quest and story fleets). */
+  home?: [number, number];
 }
 
 export interface LogEntry { d: number; t: string; k?: 'trade' | 'sea' | 'battle' | 'find' | 'story' }

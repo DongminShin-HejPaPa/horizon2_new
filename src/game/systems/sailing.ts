@@ -48,7 +48,7 @@ export function cruiseKmPerDay() {
   let v = 1e9;
   for (const s of G.fleet) {
     const t = SHIP[s.type];
-    v = Math.min(v, t.speed * (0.75 + 0.25 * (s.hp / s.maxHp)) * (t.rig === 'square' ? 0.68 : 0.72));
+    v = Math.min(v, t.speed * (0.75 + 0.25 * (s.hp / s.maxHp)) * (t.rig === 'square' ? 0.56 : 0.62));
   }
   const need = crewMin();
   const crewF = G.crew >= need ? 1 : 0.35 + 0.65 * (G.crew / Math.max(1, need));
@@ -172,6 +172,7 @@ function daily() {
   checkPorts();
   checkPhenomena();
   npcDaily();
+  storyCheck('sea');
   if (dailyEvents()) setUI({ paused: true });
   if (G.crew <= 0) wreck();
   if (Math.floor(G.day) % 10 === 0) save();
@@ -192,7 +193,7 @@ function arrive() {
     if (autoArrive(dest)) { emit(); return; }
     enterPort(dest);
     setUI({ screen: 'port', facility: PORT[dest].kind === 'anchorage' ? 'harbor' : 'market', panel: null });
-  }
+  } else storyCheck('arrive'); // stopping at a point of the story's (a wreck site) must count even between daily checks
   emit();
 }
 

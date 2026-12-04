@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useGame, openModal } from '../../game/store';
 import { DISCOVERIES } from '../../game/data/discoveries';
 import { STAT_NAMES } from '../../game/data/people';
-import { CREW_COST, expedition, expeditionCost, hireCrew, hireOfficer, officersHere, restAtInn, rumor, treatCrew } from '../../game/game';
+import { CREW_COST, departMin, expedition, expeditionCost, hireCrew, hireOfficer, officersHere, restAtInn, rumor, treatCrew, volunteers } from '../../game/game';
 import { crewMax, crewMin, fmt, totalFame } from '../../game/rules';
 import { Icon } from '../kit/Icon';
 import { Monogram } from '../kit/Crest';
@@ -39,6 +39,12 @@ export function Tavern({ pid }: { pid: string }) {
               </div>
             </>
           ) : <p class="small muted">배마다 선원이 가득 찼다.</p>}
+          {g.crew < departMin() && g.gold < (departMin() - g.crew) * CREW_COST && (
+            <div class="callout">
+              <span class="small serif">출항하려면 {departMin() - g.crew}명이 더 있어야 하는데 품삯이 모자란다. 몫을 약속하면 부두의 일꾼들이 따라나선다.</span>
+              <button class="btn sm" onClick={volunteers}>일꾼 태우기 (사기 −10)</button>
+            </div>
+          )}
           <div class="rule" />
           <div class="flex gap-s" style="flex-wrap:wrap">
             <button class="btn ghost sm" disabled={g.gold < Math.max(60, g.crew * 6)} onClick={treatCrew}><Icon name="tavern" /> 한턱 내기 {fmt(Math.max(60, g.crew * 6))}</button>

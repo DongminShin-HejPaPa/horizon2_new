@@ -15,6 +15,7 @@ import { canEnter, crewMin, fleetCap, fmt, freeCap } from '../rules';
 import { findPath } from '../../map/path';
 import { distKm } from '../../map/geo';
 import { save } from '../save';
+import { storyGoods } from './story';
 import { jo } from '../josa';
 
 export const MAX_STOPS = 6;
@@ -218,7 +219,7 @@ function callAt(pid: string): boolean {
   // sell
   let revenue = 0, gain = 0;
   if (stop.sell !== 'none') {
-    const keep = new Set(G.quests.filter((q) => q.kind === 'procure').map((q) => q.good));
+    const keep = new Set([...G.quests.filter((q) => q.kind === 'procure').map((q) => q.good), ...storyGoods().filter((x) => !(x === 'clove' && pid === 'venice'))]);
     for (const gid of Object.keys(G.cargo)) {
       if (keep.has(gid)) continue;
       const lot = G.cargo[gid];

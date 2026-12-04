@@ -10,6 +10,8 @@ export const GH = Math.round((LAT_TOP - LAT_BOTTOM) / RES); // 720
 export interface Ring {
   pts: Float32Array; // lon,lat pairs
   minX: number; maxX: number; minY: number; maxY: number;
+  /** Cut at the date line: its closing edge runs along the seam and is not a coastline. */
+  seam?: boolean;
 }
 
 export interface World {
@@ -31,6 +33,7 @@ export function loadWorld(): Promise<World> {
       const rings = decode(data);
       const land = rasterize(rings);
       carve(land);
+      freeze(land);
       const coast = coastDistance(land);
       world = { rings, land, coast };
       return world;
@@ -44,19 +47,69 @@ function decode(data: { q: number; r: number[][] }): Ring[] {
   const q = data.q;
   for (const enc of data.r) {
     const n = enc.length / 2;
-    const pts = new Float32Array(n * 2);
+    const flat: number[] = new Array(n * 2);
     let x = 0, y = 0;
-    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
     for (let i = 0; i < n; i++) {
       if (i === 0) { x = enc[0]; y = enc[1]; } else { x += enc[i * 2]; y += enc[i * 2 + 1]; }
-      const lx = x / q, ly = y / q;
-      pts[i * 2] = lx; pts[i * 2 + 1] = ly;
-      if (lx < minX) minX = lx; if (lx > maxX) maxX = lx;
-      if (ly < minY) minY = ly; if (ly > maxY) maxY = ly;
+      flat[i * 2] = x / q; flat[i * 2 + 1] = y / q;
     }
-    out.push({ pts, minX, maxX, minY, maxY });
+    const pieces = splitAtAntimeridian(flat);
+    for (const piece of pieces) { const r = ringOf(piece); if (pieces.length > 1) r.seam = true; out.push(r); }
   }
   return out;
+}
+
+function ringOf(flat: number[]): Ring {
+  const pts = Float32Array.from(flat);
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  for (let i = 0; i < pts.length; i += 2) {
+    const lx = pts[i], ly = pts[i + 1];
+    if (lx < minX) minX = lx; if (lx > maxX) maxX = lx;
+    if (ly < minY) minY = ly; if (ly > maxY) maxY = ly;
+  }
+  return { pts, minX, maxX, minY, maxY };
+}
+
+/** A coastline that wraps past 180° comes as one ring with two long jumps across the map. Cut it at the
+ *  date line into pieces that each close along the seam, so fills and the land grid stay correct. */
+function splitAtAntimeridian(flat: number[]): number[][] {
+  const n = flat.length / 2;
+  const jumps: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    if (Math.abs(flat[j * 2] - flat[i * 2]) > 180) jumps.push(i);
+  }
+  if (jumps.length < 2 || jumps.length % 2) return [flat];
+  const pieces: number[][] = [];
+  // walk from just after the first jump, cutting at every jump
+  let cur: number[] = [];
+  const start = (jumps[0] + 1) % n;
+  for (let k = 0; k < n; k++) {
+    const i = (start + k) % n;
+    const j = (i + 1) % n;
+    const x1 = flat[i * 2], y1 = flat[i * 2 + 1];
+    if (!cur.length) {
+      // a piece begins on the seam it just crossed
+      const p = (i - 1 + n) % n;
+      const px = flat[p * 2], py = flat[p * 2 + 1];
+      const side = x1 < 0 ? -180 : 180;
+      const xu = px + (px > 0 && side < 0 ? -360 : px < 0 && side > 0 ? 360 : 0);
+      const t = xu === x1 ? 0 : (side - x1) / (xu - x1);
+      cur.push(side, y1 + t * (py - y1));
+    }
+    cur.push(x1, y1);
+    const x2 = flat[j * 2], y2 = flat[j * 2 + 1];
+    if (Math.abs(x2 - x1) > 180) {
+      const side = x1 < 0 ? -180 : 180;
+      const x2u = x2 + (x2 > 0 ? -360 : 360);
+      const t = (side - x1) / (x2u - x1);
+      cur.push(side, y1 + t * (y2 - y1));
+      pieces.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) pieces.push(cur);
+  return pieces.filter((p) => p.length >= 6);
 }
 
 // Even-odd scanline fill sampled at cell centres.
@@ -155,6 +208,24 @@ function coastDistance(land: Uint8Array): Uint8Array {
 export function wrapLon(x: number) { return ((((x + 180) % 360) + 360) % 360) - 180; }
 export function cellX(lon: number) { const i = Math.floor((wrapLon(lon) + 180) / RES); return Math.min(GW - 1, Math.max(0, i)); }
 export function cellY(lat: number) { return Math.floor((LAT_TOP - lat) / RES); }
+/** Pack ice no 16th-century hull could pass: the Arctic beyond the Norwegian Sea. */
+export const ICE: [number, number, number, number][] = [ // west, north, east, south
+  [-180, 90, 180, 72],
+  [-180, 72, -30, 66],
+  [45, 72, 180, 66],
+];
+export function isIce(lon: number, lat: number) {
+  const x = wrapLon(lon);
+  return ICE.some(([w, n, e, s]) => x >= w && x <= e && lat >= s && lat <= n);
+}
+function freeze(land: Uint8Array) {
+  for (let j = 0; j < GH; j++) {
+    const lat = cellLat(j);
+    if (lat < 66) break;
+    for (let i = 0; i < GW; i++) if (isIce(cellLon(i), lat)) land[j * GW + i] = 1;
+  }
+}
+
 export function cellLon(i: number) { return -180 + (i + 0.5) * RES; }
 export function cellLat(j: number) { return LAT_TOP - (j + 0.5) * RES; }
 

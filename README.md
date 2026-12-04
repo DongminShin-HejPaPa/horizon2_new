@@ -32,6 +32,7 @@ npm run build     # dist/ (정적 파일, 하위 경로 배포 가능)
 | `src/ui` | 화면·시설·패널·모달 |
 | `src/game/cloud.ts` | 클라우드 저장 동기화 (선장 이름, 자동·수동 저장, 기기 간 충돌 선택) |
 | `server/` | 클라우드 저장 서버 (Google Apps Script) |
-| `scripts` | 지도 데이터(`npm run map`)와 항구 간 해로 거리표 생성 |
+| `scripts` | 지도 데이터(`npm run map`)와 항구 간 해로 거리표(`npm run seadist`) 생성 |
+| `scripts/dev` | 자동 플레이 봇(`npx tsx scripts/dev/sim.ts elena 3000`), 전투·경제 점검 스크립트 |
 
 지도 데이터: Natural Earth (public domain).

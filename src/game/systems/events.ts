@@ -4,7 +4,7 @@ import { SHIP } from '../data/ships';
 import { GOODS } from '../data/goods';
 import { DISCOVERIES } from '../data/discoveries';
 import { dateOf } from '../data/world';
-import { clamp, duty, freeCap, pick, regionAt, rint, rnd, shipName } from '../rules';
+import { clamp, crewMax, duty, freeCap, pick, regionAt, rint, rnd, shipName } from '../rules';
 import { windAt } from './wind';
 import { log } from './progress';
 import { trimCargo } from '../game';
@@ -33,7 +33,7 @@ export function dailyEvents(): boolean {
   }
   if (G.sinceFresh > 70 && !G.items.includes('lime') && Math.random() < 0.14) {
     const lost = Math.max(1, Math.round(G.crew * rnd(0.02, 0.05)));
-    G.crew -= lost;
+    G.crew = Math.max(0, G.crew - lost);
     G.morale = clamp(G.morale - 5, 0, 100);
     if (!G.flags.scurvyNoted) {
       G.flags.scurvyNoted = 1;
@@ -49,7 +49,7 @@ export function dailyEvents(): boolean {
     return true;
   }
   if (Math.abs(G.at.lat) < 20 && Math.random() < 0.006) {
-    const lost = Math.max(1, Math.round(G.crew * rnd(0.03, 0.08) * (G.items.includes('medicine') ? 0.4 : 1)));
+    const lost = Math.min(G.crew, Math.max(1, Math.round(G.crew * rnd(0.03, 0.08) * (G.items.includes('medicine') ? 0.4 : 1))));
     G.crew -= lost;
     G.morale = clamp(G.morale - 6, 0, 100);
     event({ title: '열병', latin: 'Febris', tone: 'bad', text: '뜨거운 바람과 함께 열병이 돌았다. 갑판 아래에서 신음이 끊이지 않는다.', lines: [`선원 ${lost}명 사망`, G.items.includes('medicine') ? '약상자 덕분에 피해를 줄였다' : '약상자가 있었다면…'] });
@@ -59,9 +59,9 @@ export function dailyEvents(): boolean {
     const s = pick(G.fleet);
     const d = Math.round(s.maxHp * rnd(0.08, 0.2));
     s.hp = Math.max(1, s.hp - d);
-    const lost = Math.round(G.crew * 0.02);
+    const lost = Math.min(G.crew, Math.round(G.crew * 0.02));
     G.crew -= lost;
-    event({ title: '선상 화재', latin: 'Incendium', tone: 'bad', text: `${shipName(s)}의 취사 화덕에서 불이 번졌다. 모래와 바닷물로 간신히 껐다.`, lines: [`선체 내구 -${d}`, `선원 ${lost}명 부상 사망`] });
+    event({ title: '선상 화재', latin: 'Incendium', tone: 'bad', text: `${shipName(s)}의 취사 화덕에서 불이 번졌다. 모래와 바닷물로 간신히 껐다.`, lines: lost ? [`선체 내구 −${d}`, `선원 ${lost}명이 불길에 목숨을 잃었다`] : [`선체 내구 −${d}`, '다친 사람은 없다'] });
     return true;
   }
   if (Math.random() < 0.02) {
@@ -91,7 +91,7 @@ export function dailyEvents(): boolean {
     }
   }
   if (G.morale < 18 && Math.random() < 0.1) {
-    const lost = Math.max(1, Math.round(G.crew * rnd(0.08, 0.16)));
+    const lost = Math.min(G.crew, Math.max(1, Math.round(G.crew * rnd(0.08, 0.16))));
     G.crew -= lost;
     G.morale = 35;
     event({ title: '선상 반란의 조짐', latin: 'Seditio', tone: 'bad', text: '굶주림과 피로에 지친 선원들이 갑판에 모여 웅성거린다. 몇몇은 보트를 내려 달아났다.', lines: [`선원 ${lost}명 탈주`, '서둘러 항구에 들러 사기를 회복하자'] });
@@ -112,8 +112,8 @@ function storm() {
       G.fleet = G.fleet.filter((x) => x !== s);
     } else s.hp = Math.max(1, s.hp);
   }
-  const lost = Math.round(G.crew * rnd(0, 0.05) * reduce);
-  G.crew -= lost;
+  const lost = Math.min(G.crew, Math.round(G.crew * rnd(0, 0.05) * reduce));
+  G.crew = Math.min(G.crew - lost, crewMax()); // hands from a sunk ship crowd onto the others, up to what they can hold
   const wl = Math.round(G.water * rnd(0, 0.12));
   G.water -= wl;
   G.morale = clamp(G.morale - 8, 0, 100);

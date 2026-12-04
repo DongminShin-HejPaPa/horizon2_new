@@ -335,7 +335,7 @@ function finish(kind: 'win' | 'lose' | 'fled') {
       else s.hp = Math.max(1, Math.round(s.maxHp * 0.12));
     } else s.hp = Math.max(1, u.hp);
   }
-  G.crew = Math.max(kind === 'lose' ? 4 : 1, crewLeft);
+  G.crew = Math.max(kind === 'lose' ? Math.max(4, departMinOf()) : 1, crewLeft);
   let lvl = 2;
   if (f) {
     lvl = f.level;
@@ -374,11 +374,12 @@ function finish(kind: 'win' | 'lose' | 'fled') {
       if (f.kind === 'pirate' || f.kind === 'boss') G.tally.pirates++;
       if (f.questId) { const q = G.quests.find((x) => x.id === f.questId); if (q) q.due = -1; }
       if (f.kind === 'boss') G.flags.bartelDefeated = 1;
+      if (f.story) G.flags[`beat_${f.story}`] = 1;
       G.npc = G.npc.filter((x) => x.id !== f.id);
       G.morale = clamp(G.morale + 10, 0, 100);
       log(`${jo(B.enemyName, '을')} 격파했다.`, 'battle');
     } else if (kind === 'lose') {
-      const lostGold = Math.round(G.gold * (f.kind === 'merchant' ? 0 : 0.35));
+      const lostGold = Math.round(G.gold * (f.kind === 'merchant' ? 0 : 0.25));
       G.gold -= lostGold;
       if (f.kind !== 'merchant') { G.cargo = {}; }
       sum.gold = -lostGold;
@@ -413,5 +414,7 @@ export function leaveBattle() {
   }
   emit();
 }
+
+function departMinOf() { return Math.ceil(G.fleet.reduce((a, s) => a + SHIP[s.type].crewMin, 0) * 0.5); }
 
 export function nationOf() { const f = B && npcById(B.fleetId); return f?.nation ?? null; }

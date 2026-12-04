@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useGame, openModal } from '../../game/store';
 import { PORT } from '../../game/data/ports';
 import { NATIONS, NATION_IDS, TITLES } from '../../game/data/world';
-import { buyMarque, donate, invest, promote, reportAll, unreported } from '../../game/game';
+import { buyMarque, canSendEnvoy, donate, invest, promote, reportAll, unreported } from '../../game/game';
 import { nextRank } from '../../game/systems/progress';
 import { fmt, isFriendlyPort, nationShare, portEco, totalFame } from '../../game/rules';
 import { Icon } from '../kit/Icon';
@@ -28,6 +28,7 @@ export function Governor({ pid }: { pid: string }) {
             <dt>소속</dt><dd>{p.nation ? NATIONS[p.nation].name : `${p.culture} (독립)`}</dd>
             <dt>경제 규모</dt><dd class="num">{portEco(pid).toFixed(1)} / 12</dd>
             <dt>우리 영향력</dt><dd class="num">{Math.round(nationShare(pid) * 100)}%{isFriendlyPort(pid) && !own ? ' · 우호항' : ''}</dd>
+            {!p.nation && p.kind === 'port' && !isFriendlyPort(pid) && <><dt>우호항까지</dt><dd class="num">투자 {fmt(Math.max(0, 3000 - (inf[g.nation] ?? 0)))}</dd></>}
             {p.nation && p.nation !== g.nation && <><dt>{NATIONS[p.nation].short}와의 관계</dt><dd class="num">{Math.round(g.relations[p.nation])}</dd></>}
           </dl>
           {tot > 0 && (
@@ -74,6 +75,17 @@ export function Governor({ pid }: { pid: string }) {
               <div class="h-sec" style="margin-top:.4rem">외교</div>
               <p class="tiny muted serif" style="margin:0 0 .5rem">헌금으로 {NATIONS[p.nation].short}와의 관계를 개선한다. 관계가 −40 이하이면 그 나라 항구에 들어갈 수 없다.</p>
               <button class="btn ghost sm" disabled={g.gold < 2000} onClick={() => donate(2000, p.nation as NationId)}>헌금 2,000</button>
+            </>
+          )}
+          {canSendEnvoy(pid) && NATION_IDS.some((n) => n !== g.nation && g.relations[n] < 0) && (
+            <>
+              <div class="h-sec" style="margin-top:.9rem">외교 사절</div>
+              <p class="tiny muted serif" style="margin:0 0 .5rem">사이가 틀어진 나라에 선물을 들려 사절을 보낸다. 적대한 나라도 달마다 조금씩 노여움을 푼다.</p>
+              <div class="flex gap-s" style="flex-wrap:wrap">
+                {NATION_IDS.filter((n) => n !== g.nation && g.relations[n] < 0).map((n) => (
+                  <button key={n} class="btn ghost sm" disabled={g.gold < 2000} onClick={() => donate(2000, n)}>{NATIONS[n].short} · 2,000</button>
+                ))}
+              </div>
             </>
           )}
           <div class="h-sec" style="margin-top:.9rem">각국과의 관계</div>

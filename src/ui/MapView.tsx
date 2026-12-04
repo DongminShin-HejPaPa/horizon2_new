@@ -7,6 +7,7 @@ import { NATIONS } from '../game/data/world';
 import { fog, fogVersion, isCharted } from '../game/systems/fog';
 import { seaTick, sightRadius } from '../game/systems/sailing';
 import { isHostile } from '../game/systems/npc';
+import { storyTarget } from '../game/systems/story';
 import { distKm, isLand } from '../map/geo';
 import type { Pt } from '../map/path';
 
@@ -34,7 +35,6 @@ const OCEANS: [string, string, number, number, number][] = [
 
 function hashf(s: string) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return ((h >>> 0) % 1000) / 1000; }
 export function hintCenter(id: string): [number, number] {
-  if (id === '__bartel') return [-21.5, 10.5];
   const d = DISCOVERY[id];
   return [d.lon + (hashf(id) - 0.5) * 3, d.lat + (hashf(id + 'y') - 0.5) * 2.4];
 }
@@ -260,7 +260,7 @@ function overlays(r: MapRenderer, t: number) {
     ctx.fillStyle = 'rgba(142,44,31,.85)';
     ctx.font = `italic ${Math.max(11, Math.min(18, ppd * 0.6))}px "IM Fell English", Georgia, serif`;
     ctx.textAlign = 'center';
-    ctx.fillText(id === '__bartel' ? '✠' : '?', x, y);
+    ctx.fillText('?', x, y);
   }
   ctx.setLineDash([]);
   // survey quest areas
@@ -334,10 +334,42 @@ function overlays(r: MapRenderer, t: number) {
     });
   }
 
+  // the story's current objective: a red seal with a short label
+  const st = storyTarget();
+  if (st) {
+    const [x, y] = r.toScreen(st.lon, st.lat);
+    const pulse = 1 + Math.sin(t / 260) * 0.12;
+    if (vis(x, y, 60)) {
+      ctx.save();
+      ctx.translate(x, y - 22);
+      ctx.strokeStyle = '#8e2c1f'; ctx.lineWidth = 1.4; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(0, 22, 13 * pulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#8e2c1f';
+      ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(-6.5, 0); ctx.arc(0, -2, 7, Math.PI * 0.86, Math.PI * 0.14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f3ead3'; ctx.font = '700 9px "Nanum Myeongjo", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('!', 0, -2);
+      if (st.fleet == null) { // a fleet already carries its own name under the ship
+        ctx.font = '700 11px "Nanum Myeongjo", serif';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(239,229,204,.92)';
+        ctx.strokeText(st.label, 0, -16); ctx.fillStyle = '#8e2c1f'; ctx.fillText(st.label, 0, -16);
+      }
+      ctx.restore();
+    } else {
+      // off screen: a small arrow at the edge pointing the way
+      const cx = r.w / 2, cy = r.h / 2;
+      const a = Math.atan2(y - cy, x - cx);
+      const ex = cx + Math.cos(a) * (r.w / 2 - 26), ey = cy + Math.sin(a) * (r.h / 2 - 26);
+      ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
+      ctx.fillStyle = 'rgba(142,44,31,.85)';
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+
   // fleets in sight
   const sr = sightRadius() * 1.7 * 111;
   for (const f of G.npc) {
-    if (distKm(f.lon, f.lat, G.at.lon, G.at.lat) > sr && !(f.questId && isCharted(f.lon, f.lat))) continue;
+    if (distKm(f.lon, f.lat, G.at.lon, G.at.lat) > sr && !f.story && !(f.questId && isCharted(f.lon, f.lat))) continue;
     const [x, y] = r.toScreen(f.lon, f.lat);
     if (!vis(x, y)) continue;
     const pirate = f.kind === 'pirate' || f.kind === 'boss';
@@ -347,7 +379,7 @@ function overlays(r: MapRenderer, t: number) {
       ctx.strokeStyle = `rgba(142,44,31,${0.5 + Math.sin(t / 180) * 0.3})`; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(x, y - 4, 16, 0, Math.PI * 2); ctx.stroke();
     }
-    if (f.questId) {
+    if (f.questId || f.story) {
       ctx.strokeStyle = 'rgba(142,44,31,.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.arc(x, y - 4, 19, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     }
@@ -355,7 +387,7 @@ function overlays(r: MapRenderer, t: number) {
     if (ppd >= 10) {
       ctx.font = '10.5px "Nanum Myeongjo", serif'; ctx.textAlign = 'center';
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(239,229,204,.85)';
-      const label = f.kind === 'boss' ? '검은 돛' : f.name;
+      const label = f.name;
       ctx.strokeText(label, x, y + 17); ctx.fillStyle = pirate ? '#8e2c1f' : '#2a2017'; ctx.fillText(label, x, y + 17);
     }
   }

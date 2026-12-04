@@ -7,6 +7,7 @@ import { fmt, freeCap, fleetCap, usedCap } from '../../game/rules';
 import { Icon } from '../kit/Icon';
 import { Stepper } from '../kit/Modal';
 import { turnIn } from '../../game/systems/quests';
+import { storyGoods } from '../../game/systems/story';
 
 type Sel = { side: 'buy' | 'sell'; gid: string } | null;
 
@@ -31,7 +32,7 @@ export function Market({ pid }: { pid: string }) {
     if (s.side === 'buy') setQty(maxAffordable(pid, s.gid, g.gold, freeCap()));
     else setQty(g.cargo[s.gid]?.qty ?? 0);
   };
-  const questGoods = new Set(g.quests.filter((q) => q.kind === 'procure').map((q) => q.good));
+  const questGoods = new Set([...g.quests.filter((q) => q.kind === 'procure').map((q) => q.good), ...storyGoods().filter((x) => !(x === 'clove' && pid === 'venice'))]);
   const cargoIds = Object.keys(g.cargo).sort((a, b) => sellPrice(pid, b) / (g.cargo[b].cost || 1) - sellPrice(pid, a) / (g.cargo[a].cost || 1));
 
   const total = sel ? (sel.side === 'buy' ? quoteBuy(pid, sel.gid, qty) : quoteSell(pid, sel.gid, qty)) : 0;
@@ -64,7 +65,7 @@ export function Market({ pid }: { pid: string }) {
               return (
                 <button key={gid} class={`row tap ${on ? 'sel' : ''}`} onClick={() => choose(on ? null : { side: 'buy', gid })}>
                   <span class="grow">
-                    <span class="t serif">{GOOD[gid].name}{questGoods.has(gid) && <span class="chip verd" style="margin-left:.4em">의뢰</span>}</span>
+                    <span class="t serif">{GOOD[gid].name}{questGoods.has(gid) && <span class="chip verd" style="margin-left:.4em">{storyGoods().includes(gid) ? '이야기' : '의뢰'}</span>}</span>
                     <span class="s">{CAT_NAME[GOOD[gid].cat]}{g.cargo[gid] ? ` · 보유 ${g.cargo[gid].qty}` : ''}</span>
                   </span>
                   <span class={`tiny ${ratio < 0.75 ? 'gain' : ratio > 1.05 ? 'loss' : 'muted'}`}>{ratio < 0.75 ? '산지가' : ratio > 1.05 ? '비쌈' : '보통'}</span>
@@ -89,7 +90,7 @@ export function Market({ pid }: { pid: string }) {
               return (
                 <button key={gid} class={`row tap ${on ? 'sel' : ''}`} onClick={() => choose(on ? null : { side: 'sell', gid })}>
                   <span class="grow">
-                    <span class="t serif">{GOOD[gid].name}{questGoods.has(gid) && <span class="chip verd" style="margin-left:.4em">의뢰</span>}</span>
+                    <span class="t serif">{GOOD[gid].name}{questGoods.has(gid) && <span class="chip verd" style="margin-left:.4em">{storyGoods().includes(gid) ? '이야기' : '의뢰'}</span>}</span>
                     <span class="s num">{c.qty}개 · 매입가 {fmt(c.cost)}</span>
                   </span>
                   <span class={`tiny num ${d >= 0 ? 'gain' : 'loss'}`}>{d >= 0 ? '+' : ''}{fmt(d)}</span>

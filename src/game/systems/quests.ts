@@ -4,7 +4,8 @@ import type { Quest } from '../types';
 import { PORT, PORTS } from '../data/ports';
 import { GOOD, GOODS } from '../data/goods';
 import { DISCOVERIES } from '../data/discoveries';
-import { distKm } from '../../map/geo';
+import { distKm, isLand } from '../../map/geo';
+import { findPath, pathLengthKm } from '../../map/path';
 import { seaKm } from '../data/seadist';
 import { freeCap, pick, rint, levelOf } from '../rules';
 import { spawnFleet } from './npc';
@@ -46,8 +47,9 @@ function generate(pid: string): Quest[] {
       out.push({ id: G.nextQuest++, kind: 'procure', from: pid, to: pid, good: g.id, qty, reward: Math.round(unit * qty * 1.45), due: 0, fame: 10 + Math.round(g.base / 12), title: `${g.name} 조달`, text: `${g.name} ${qty}개를 ${days}일 안에 이 상관으로 가져오면 시세보다 후하게 쳐준다.`, target: { lon: days, lat: 0 } });
     } else if (r < 0.86) {
       const lvl = Math.max(1, levelOf(G.xp.battle) + rint(-1, 2));
-      const ang = Math.random() * Math.PI * 2;
-      const lon = p.lon + Math.cos(ang) * rint(4, 9), lat = p.lat + Math.sin(ang) * rint(2, 6);
+      const spot = pirateWaters(p.lon, p.lat);
+      if (!spot) continue;
+      const [lon, lat] = spot;
       out.push({ id: G.nextQuest++, kind: 'bounty', from: pid, reward: 900 + lvl * 650, due: 0, fame: 25 + lvl * 8, title: '해적 토벌', text: `근해에 출몰하는 해적단을 소탕해 달라. 추정 전력 ${lvl}급. 60일 이내.`, target: { lon, lat, fleet: lvl } });
     } else {
       const cand = DISCOVERIES.filter((d) => !G.found[d.id] && !d.inland && distKm(p.lon, p.lat, d.lon, d.lat) < 6000);
@@ -58,6 +60,19 @@ function generate(pid: string): Quest[] {
   }
   return out;
 }
+
+/** Open water 2–5 degrees out from a port that a ship can actually reach from it. */
+function pirateWaters(lon: number, lat: number): [number, number] | null {
+  for (let k = 0; k < 10; k++) {
+    const ang = Math.random() * Math.PI * 2, d = 2 + Math.random() * 3;
+    const x = lon + (Math.cos(ang) * d) / Math.max(0.35, Math.cos((lat * Math.PI) / 180)), y = lat + Math.sin(ang) * d * 0.8;
+    if (Math.abs(y) > 62 || isLand(x, y) || coastNear(x, y)) continue;
+    const path = findPath(lon, lat, x, y);
+    if (path && pathLengthKm(path) < 1100) return [((x + 540) % 360) - 180, y];
+  }
+  return null;
+}
+const coastNear = (x: number, y: number) => isLand(x + 0.4, y) && isLand(x - 0.4, y) && isLand(x, y + 0.4) && isLand(x, y - 0.4);
 
 export function accept(q: Quest): boolean {
   if (G.quests.length >= MAX_ACTIVE) { toast(`의뢰는 동시에 ${MAX_ACTIVE}건까지 맡을 수 있습니다.`, 'bad'); return false; }
@@ -72,8 +87,9 @@ export function accept(q: Quest): boolean {
   } else if (q.kind === 'bounty') {
     q.due = today + 60;
     const t = q.target!;
-    const f = spawnFleet('pirate', t.lon, t.lat, { level: t.fleet, questId: q.id });
-    if (f) { (f as typeof f & { home: [number, number] }).home = [f.lon, f.lat]; q.target = { lon: f.lon, lat: f.lat, fleet: f.id }; }
+    const f = spawnFleet('pirate', t.lon, t.lat, { lon: t.lon, lat: t.lat, level: t.fleet, questId: q.id, home: [t.lon, t.lat] });
+    if (!f) { toast('해적단의 행방을 놓쳤다. 다른 의뢰를 고르자.', 'bad'); return false; }
+    q.target = { lon: f.lon, lat: f.lat, fleet: f.id };
   } else q.due = today + 180;
   G.quests.push(q);
   const b = G.board[q.from];

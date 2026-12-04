@@ -1,13 +1,13 @@
 // Other fleets on the world map: merchants, navies and pirates.
 import { G, openModal, setUI, ui } from '../store';
 import type { NationId, NpcFleet, NpcShip } from '../types';
-import { SHIP, CANNONS } from '../data/ships';
+import { SHIP, CANNONS, CANNON } from '../data/ships';
 import { PIRATE_NAMES } from '../data/people';
 import { NATIONS, PIRACY } from '../data/world';
 import { PORT } from '../data/ports';
 import { GOODS } from '../data/goods';
 import { isLand, distKm, bearing } from '../../map/geo';
-import { levelOf, pick, regionAt, rint, rnd, clamp } from '../rules';
+import { levelOf, pick, regionAt, rint, rnd, clamp, duty } from '../rules';
 import { fleetSpeed } from './sailing';
 
 const POOLS: Record<string, string[]> = {
@@ -58,12 +58,12 @@ function seaPointNear(lon: number, lat: number, minD: number, maxD: number): [nu
   return null;
 }
 
-export function spawnFleet(kind: NpcFleet['kind'], lon: number, lat: number, opts: Partial<NpcFleet> = {}): NpcFleet | null {
+export function spawnFleet(kind: NpcFleet['kind'], lon: number, lat: number, opts: Partial<NpcFleet> = {}, count?: number): NpcFleet | null {
   const pt = opts.lon !== undefined ? [opts.lon, opts.lat!] as [number, number] : seaPointNear(lon, lat, 4, 7.5);
   if (!pt) return null;
   const region = regionAt(pt[0], pt[1]);
   const level = opts.level ?? npcLevel(region);
-  const n = kind === 'merchant' ? rint(1, 3) : kind === 'navy' ? rint(2, 4) : clamp(rint(1, 1 + Math.ceil(level / 2)), 1, 5);
+  const n = count ?? (kind === 'merchant' ? rint(1, 3) : kind === 'navy' ? rint(2, 4) : clamp(rint(1, 1 + Math.ceil(level / 2)), 1, 5));
   const nations = REGION_NATIONS[region] ?? [];
   const nation = kind === 'pirate' || kind === 'boss' ? null : (nations.length ? pick(nations) : null);
   const name = kind === 'pirate' ? pick(PIRATE_NAMES) : kind === 'merchant' ? `${nation ? NATIONS[nation].short : '현지'} 상선대` : `${nation ? NATIONS[nation].short : ''} 해군 소함대`;
@@ -85,18 +85,29 @@ export function isHostile(f: NpcFleet) {
   return false;
 }
 
-export function fleetPower(ships: { guns: number; crew: number; hp: number }[]) {
-  return ships.reduce((a, s) => a + s.guns * 3 + s.crew * 0.8 + s.hp * 0.5, 0);
+// Fighting strength as the battle engine plays it out: broadside weight times gunnery, plus boarding
+// strength. Fitted on simulated battles (it calls the winner about nine times in ten).
+const strength = (fire: number, gun: number, crew: number, valor: number) => 2 * fire * (0.5 + gun * 0.0075) + 0.5 * crew * (0.55 + valor / 110);
+export function fleetPower(f: NpcFleet) {
+  const fire = f.ships.reduce((a, s) => a + s.guns * (CANNON[s.cannon]?.dmg ?? 1), 0);
+  const crew = f.ships.reduce((a, s) => a + s.crew, 0);
+  return strength(fire, 38 + f.level * 5, crew, 40 + f.level * 5 + (f.kind === 'boss' ? 12 : 0));
 }
 export function playerPower() {
-  return G.fleet.reduce((a, s) => a + s.guns * 3 + s.hp * 0.5, 0) + G.crew * 0.8;
+  const fire = G.fleet.reduce((a, s) => a + s.guns * (CANNON[s.cannon]?.dmg ?? 1), 0);
+  return strength(fire, duty('gun'), G.crew, Math.max(duty('valor'), duty('lead')));
+}
+/** Enemy strength over ours: below ~0.85 the odds are with us. */
+export function odds(f: NpcFleet) { return fleetPower(f) / Math.max(1, playerPower()); }
+export function oddsLabel(r: number): [string, string] {
+  return r > 1.3 ? ['압도적 열세', 'loss'] : r > 0.95 ? ['열세', 'loss'] : r > 0.75 ? ['대등', ''] : r > 0.55 ? ['우세', 'gain'] : ['압도적 우세', 'gain'];
 }
 
 export function npcDaily() {
   // despawn far fleets
-  G.npc = G.npc.filter((f) => f.kind === 'boss' || f.questId || distKm(f.lon, f.lat, G.at.lon, G.at.lat) < 1600);
+  G.npc = G.npc.filter((f) => f.kind === 'boss' || f.questId || f.story || distKm(f.lon, f.lat, G.at.lon, G.at.lat) < 1600);
   const region = regionAt(G.at.lon, G.at.lat);
-  const roaming = G.npc.filter((f) => !f.questId && f.kind !== 'boss').length;
+  const roaming = G.npc.filter((f) => !f.questId && !f.story && f.kind !== 'boss').length;
   if (roaming < 6 && Math.random() < 0.42) {
     const r = Math.random();
     const pirateP = PIRACY[region] * 0.75;
@@ -106,18 +117,26 @@ export function npcDaily() {
   for (const f of G.npc) if (f.cooldown > 0) f.cooldown--;
 }
 
+/** Common pirates do not waste powder on an empty ship: no purse and no cargo, nothing to take. */
+function worthRobbing() {
+  let goods = 0;
+  for (const k in G.cargo) goods += G.cargo[k].qty;
+  return G.gold > 400 || goods > 15;
+}
+
 export function npcTick(dt: number) {
   const pSpeed = fleetSpeed(G.at.heading);
+  const worth = worthRobbing();
   for (const f of G.npc) {
     const dPlayer = distKm(f.lon, f.lat, G.at.lon, G.at.lat);
     const hostile = isHostile(f);
-    const strong = fleetPower(f.ships) > playerPower() * 0.55;
-    if (hostile && dPlayer < 260 && f.cooldown <= 0 && (strong || f.kind === 'boss')) { f.aware = 1; f.dest = [G.at.lon, G.at.lat]; }
+    const strong = odds(f) > 0.8; // pirates come for you when they fancy their chances
+    const wants = f.kind === 'boss' || !!f.story || !!f.questId || f.kind === 'navy' || worth;
+    if (hostile && dPlayer < 260 && f.cooldown <= 0 && wants && (strong || f.kind === 'boss')) { f.aware = 1; f.dest = [G.at.lon, G.at.lat]; }
     else if (f.aware && dPlayer > 420) { f.aware = 0; f.dest = null; }
     if (!f.dest || distKm(f.lon, f.lat, f.dest[0], f.dest[1]) < 30) {
-      if (f.questId || f.kind === 'boss') {
-        const home = (f as NpcFleet & { home?: [number, number] }).home;
-        f.dest = home ? seaPointNear(home[0], home[1], 0.5, 3) : seaPointNear(f.lon, f.lat, 2, 5);
+      if (f.questId || f.story || f.kind === 'boss') {
+        f.dest = f.home ? seaPointNear(f.home[0], f.home[1], 0.5, 3) : seaPointNear(f.lon, f.lat, 2, 5);
       } else f.dest = seaPointNear(f.lon, f.lat, 8, 16);
       if (!f.dest) continue;
     }
@@ -145,7 +164,7 @@ export function npcById(id: number) { return G.npc.find((f) => f.id === id); }
 export function tryEscape(f: NpcFleet) {
   const mine = fleetSpeed(G.at.heading);
   const ratio = mine / Math.max(60, f.speed);
-  const p = clamp(0.25 + (ratio - 0.8) * 0.9 + (G.stats.sea - 50) / 200, 0.1, 0.9);
+  const p = clamp(0.4 + (ratio - 0.8) * 0.8 + (duty('sea') - 50) / 200, 0.15, 0.9);
   const ok = Math.random() < p;
   f.cooldown = ok ? 4 : 0;
   if (ok) { f.aware = 0; f.dest = null; }
@@ -153,7 +172,12 @@ export function tryEscape(f: NpcFleet) {
 }
 
 export function tribute(f: NpcFleet) {
-  return Math.max(200, Math.round(G.gold * 0.18 + fleetPower(f.ships) * 2));
+  return Math.round(150 + f.level * 200 + G.gold * 0.06);
+}
+/** Hand over the hold instead of money: the pirates take the trade goods and sail off. */
+export function surrenderCargo(f: NpcFleet) {
+  for (const gid of Object.keys(G.cargo)) delete G.cargo[gid];
+  f.cooldown = 10; f.aware = 0; f.dest = null;
 }
 
 export function portNation(pid: string) { return PORT[pid].nation; }

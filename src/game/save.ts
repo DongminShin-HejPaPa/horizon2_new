@@ -4,6 +4,7 @@ import { decodeFog, encodeFog } from './systems/fog';
 import { HERO } from './data/people';
 import { fmtDate } from './data/world';
 import { PORT } from './data/ports';
+import { migrateStory } from './systems/story';
 
 const KEY = 'horizon.save.v1';
 
@@ -53,6 +54,7 @@ export function load(): boolean {
     if (!raw) return false;
     const g = JSON.parse(raw) as GameState;
     decodeFog(g.fog);
+    migrateStory(g);
     if (g.auto?.on) g.auto.hold = true; // a resumed game waits for the captain before sailing on
     setGame(g);
     return true;

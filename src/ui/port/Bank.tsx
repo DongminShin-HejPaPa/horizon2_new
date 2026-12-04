@@ -27,7 +27,9 @@ export function Bank({ pid }: { pid: string }) {
         <section>
           <div class="h-sec">대출 <span class="tiny muted" style="font-weight:400">월 2% · 한도 {fmt(loanLimit())}</span></div>
           <div class="big-num num loss">{fmt(g.loan)}</div>
-          {g.loanDue > 0 && <div class="tiny muted">상환 권고일 {fmtDate(g.loanDue)}</div>}
+          {g.loanDue > 0 && (g.day > g.loanDue
+            ? <div class="tiny loss">상환 기한 {fmtDate(g.loanDue)} 경과 · 이자 월 4%</div>
+            : <div class="tiny muted">상환 기한 {fmtDate(g.loanDue)} · 넘기면 이자가 두 배</div>)}
           <div class="flex gap-s" style="margin-top:.3rem">
             <button class="btn sm" disabled={g.loan >= loanLimit()} onClick={() => borrow(amt)}>빌리기</button>
             <button class="btn ghost sm" disabled={g.loan <= 0 || g.gold <= 0} onClick={() => repay(amt)}>갚기</button>

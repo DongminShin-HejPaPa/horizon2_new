@@ -10,9 +10,10 @@ import { windAt, windName, windStrName } from '../../game/systems/wind';
 import { enterPort } from '../../game/game';
 import { canEnter, crewMax, fmt, regionAt, supplyDays } from '../../game/rules';
 import { holdAuto, stopAuto } from '../../game/systems/traderoute';
-import { distKm } from '../../map/geo';
+import { distKm, isIce } from '../../map/geo';
 import type { Pt } from '../../map/path';
 import { jo } from '../../game/josa';
+import { chapterGoal } from '../../game/systems/story';
 
 interface Preview { pts: Pt[]; dest: string | null; days: number; label: string }
 
@@ -39,6 +40,7 @@ export function SeaScreen() {
   const w = windAt(g.at.lon, g.at.lat, g.day);
   const region = REGIONS[regionAt(g.at.lon, g.at.lat)];
   const sd = supplyDays();
+  const goal = chapterGoal();
 
   const enter = (id: string) => {
     if (!canEnter(id)) { toast(`${jo(PORT[id].name, '은')} 우리 배의 입항을 거부한다.`, 'bad'); return; }
@@ -53,7 +55,7 @@ export function SeaScreen() {
     if (ui.modal) return;
     if (h.kind === 'fleet') { setUI({ paused: true }); openModal('fleet', { id: h.id }); return; }
     if (h.kind === 'self') { setUI({ panel: 'fleet', paused: true }); return; }
-    if (h.kind === 'land') { toast('육지다. 바다나 항구를 눌러 항로를 정하자.'); return; }
+    if (h.kind === 'land') { toast(isIce(h.lon, h.lat) ? '얼어붙은 바다다. 어떤 배도 이 얼음을 뚫지 못한다.' : '육지다. 바다나 항구를 눌러 항로를 정하자.'); return; }
     if (h.kind === 'port' && distKm(G.at.lon, G.at.lat, PORT[h.id].lon, PORT[h.id].lat) < 75) { enter(h.id); return; }
     const [lon, lat] = h.kind === 'port' ? [PORT[h.id].lon, PORT[h.id].lat] : [h.lon, h.lat];
     const r = planRoute(lon, lat, h.kind === 'port' ? h.id : null);
@@ -95,6 +97,11 @@ export function SeaScreen() {
           <div class="vit" title="사기"><Icon name="morale" /><b class={`num ${g.morale < 30 ? 'loss' : ''}`}>{Math.round(g.morale)}</b></div>
           <div class="vit" title="항해 일수"><Icon name="anchor" /><b class="num">{Math.floor(g.daysAtSea)}일째</b></div>
         </div>
+        {!g.ended && (
+          <button class="hud-goal" onClick={() => setUI({ panel: 'captain', paused: true })}>
+            <span class="hud-goal-k">목표</span><span class="hud-goal-t">{goal.text}</span>
+          </button>
+        )}
       </div>
       <div class="hud hud-tr paper-glass"><TopStats compact /></div>
 
