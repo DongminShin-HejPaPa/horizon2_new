@@ -8,11 +8,14 @@ import './styles/theme.css';
 import './styles/screens.css';
 import { App } from './ui/App';
 import { loadWorld } from './map/geo';
+import { startupSync } from './game/cloud';
 
 loadWorld();
 render(<App />, document.getElementById('app')!);
 const boot = document.getElementById('boot');
 if (boot) { boot.style.opacity = '0'; setTimeout(() => boot.remove(), 450); }
+// bring in progress from other devices in the background; the title is already usable
+void startupSync();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'artifact') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

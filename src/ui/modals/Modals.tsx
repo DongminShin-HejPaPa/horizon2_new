@@ -21,6 +21,7 @@ import { fmtDate } from '../../game/data/world';
 import type { Pt } from '../../map/path';
 import { save } from '../../game/save';
 import { jo } from '../../game/josa';
+import { ConflictModal } from '../cloud/Captain';
 
 export function Modals() {
   const ui = useUI();
@@ -39,6 +40,7 @@ export function Modals() {
     case 'wreck': return <WreckModal />;
     case 'battle-result': return <BattleResult r={m.data as BattleSummary} />;
     case 'ending': return <EndingModal />;
+    case 'cloud-conflict': return <ConflictModal {...(m.data as { cloudRaw: string; rev: number })} />;
     default: return null;
   }
 }

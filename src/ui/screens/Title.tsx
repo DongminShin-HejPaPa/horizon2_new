@@ -1,10 +1,12 @@
 import { useState } from 'preact/hooks';
 import { MapView } from '../MapView';
-import { setUI } from '../../game/store';
+import { setUI, toast } from '../../game/store';
 import { hasSave, load, saveInfo } from '../../game/save';
 import { G } from '../../game/store';
 import { Icon } from '../kit/Icon';
 import { fmt } from '../../game/rules';
+import { claim, cloudOn, useCloud } from '../../game/cloud';
+import { CaptainForm, statusText } from '../cloud/Captain';
 
 export function goFullscreen() {
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -16,18 +18,36 @@ export function goFullscreen() {
   } catch { /* not supported */ }
 }
 
+let skipped = false; // "나중에 하기" holds for this visit only
+
 export function Title() {
-  const [info] = useState(() => saveInfo());
+  const { profile, status } = useCloud(); // re-renders when the cloud brings in another device's voyage
+  const [, refresh] = useState(0);
+  const [confirmNew, setConfirmNew] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const info = saveInfo();
+  const saved = hasSave() && !!info;
+  const askName = cloudOn && !profile && !skipped;
+
   const cont = () => {
     goFullscreen();
     if (!load()) return;
     setUI({ screen: G.at.port ? 'port' : 'sea', facility: 'harbor', panel: null, paused: true });
   };
+  const fresh = () => { goFullscreen(); setUI({ screen: 'newgame' }); };
+  const fromCloud = async () => {
+    if (!profile) return;
+    setFetching(true);
+    const r = await claim(profile.name);
+    setFetching(false);
+    toast(r === 'ok' ? '클라우드의 항해를 불러왔다.' : r === 'empty' ? '클라우드에 저장된 항해가 아직 없다.' : '클라우드에 닿지 못했다.', r === 'ok' ? 'good' : 'bad');
+  };
+
   return (
     <div class="screen title-screen">
       <MapView mode="title" />
       <div class="fill title-veil" />
-      <div class="title-card">
+      <div class={`title-card ${askName ? 'asking' : ''}`}>
         <div class="title-mark">
           <div class="fellsc title-latin">Chronica · Ultra · Horizontem</div>
           <h1 class="title-logo fellsc">Horizon</h1>
@@ -35,17 +55,41 @@ export function Title() {
           <div class="title-rule" />
           <div class="fell title-year">Anno Domini MDXXII</div>
         </div>
-        <div class="title-actions">
-          {hasSave() && info && (
-            <button class="btn lg block" onClick={cont}>
-              <span>이어서 항해</span>
-              <span class="title-save">{info.hero} · {info.date} · {info.where} · {fmt(info.gold)}</span>
-            </button>
-          )}
-          <button class={`btn lg block ${hasSave() ? 'ghost' : ''}`} onClick={() => { goFullscreen(); setUI({ screen: 'newgame' }); }}>
-            <Icon name="fleet" /> 새 항해
-          </button>
-        </div>
+        {askName ? (
+          <CaptainForm onDone={() => refresh((v) => v + 1)} onSkip={() => { skipped = true; refresh((v) => v + 1); }} />
+        ) : (
+          <div class="title-actions">
+            {saved && !confirmNew && (
+              <button class="btn lg block" onClick={cont}>
+                <span>이어서 항해</span>
+                <span class="title-save">{info!.hero} · {info!.date} · {info!.where} · {fmt(info!.gold)}</span>
+              </button>
+            )}
+            {!saved && profile && profile.rev > 0 && (
+              <button class="btn ghost lg block" disabled={fetching} onClick={() => void fromCloud()}>
+                <Icon name="save" /> {fetching ? '불러오는 중…' : '클라우드에서 불러오기'}
+              </button>
+            )}
+            {confirmNew ? (
+              <div class="title-confirm paper">
+                <p class="small serif">지금의 항해({info!.hero} · {info!.date})를 지우고 새로 시작할까요?{profile && ' 클라우드의 기록도 새 항해로 바뀝니다.'}</p>
+                <div class="flex gap-s">
+                  <button class="btn red f1" onClick={fresh}>새로 시작</button>
+                  <button class="btn ghost f1" onClick={() => setConfirmNew(false)}>취소</button>
+                </div>
+              </div>
+            ) : (
+              <button class={`btn lg block ${saved ? 'ghost' : ''}`} onClick={() => (saved ? setConfirmNew(true) : fresh())}>
+                <Icon name="fleet" /> 새 항해
+              </button>
+            )}
+            {profile && (
+              <div class="title-captain">
+                선장 <b>{profile.name}</b> · <span class={status === 'error' || status === 'conflict' ? 'loss' : ''}>{statusText(status, profile.dirty, profile.syncedAt)}</span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div class="title-foot fell">Mare incognitum · 미지의 바다가 기다린다</div>
     </div>

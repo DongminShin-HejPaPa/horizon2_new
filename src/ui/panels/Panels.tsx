@@ -15,6 +15,7 @@ import { Icon } from '../kit/Icon';
 import { Crest, Monogram } from '../kit/Crest';
 import { QuestCard } from '../port/Guild';
 import { RoutePanel } from './RoutePanel';
+import { CloudCard } from '../cloud/Captain';
 import { goFullscreen } from '../screens/Title';
 import type { Role, StatKey } from '../../game/types';
 
@@ -242,6 +243,7 @@ function Menu() {
   const g = useGame();
   const [confirm, setConfirm] = useState(false);
   return (
+    <div class="menu-grid">
     <div class="menu-list">
       <button class="btn ghost" onClick={() => { save(); toast('항해 기록을 저장했다.', 'good'); }}><Icon name="save" /> 지금 저장</button>
       <button class="btn ghost" onClick={goFullscreen}><Icon name="expand" /> 전체 화면</button>
@@ -252,7 +254,9 @@ function Menu() {
           <button class="btn ghost sm" onClick={() => setConfirm(false)}>취소</button>
         </div>
       )}
-      <p class="tiny muted serif" style="margin-top:1rem">입항할 때, 그리고 항해 중 열흘마다 자동으로 저장된다. 지도 데이터 © Natural Earth.</p>
+      <p class="tiny muted serif" style="margin-top:1rem">이 기기에는 입항할 때, 항해 중 열흘마다, 앱을 닫을 때 자동으로 저장된다. 지도 데이터 © Natural Earth.</p>
+    </div>
+    <CloudCard />
     </div>
   );
 }

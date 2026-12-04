@@ -15,6 +15,12 @@ npm run build     # dist/ (정적 파일, 하위 경로 배포 가능)
 `main`에 푸시하면 GitHub Actions(`.github/workflows/pages.yml`)가 빌드해 `gh-pages` 브랜치로 올린다.
 주소: https://dongminshin-hejpapa.github.io/horizon2_new/
 
+## 클라우드 저장
+
+선장 이름(비밀번호 없음)으로 진행을 클라우드에 저장해 기기를 바꿔도 이어 할 수 있다.
+서버는 Google Apps Script 하나로 돈다. 설정 방법은 [server/README.md](server/README.md).
+`src/config.ts`의 주소가 비어 있으면 클라우드 기능은 숨겨지고 기기 저장만 쓴다.
+
 ## 구성
 
 | 경로 | 내용 |
@@ -24,6 +30,8 @@ npm run build     # dist/ (정적 파일, 하위 경로 배포 가능)
 | `src/game/systems` | 시장 경제, 바람, 항해, 교역 항로 자동 운항, 해상 이벤트, NPC 함대, 의뢰, 스토리 |
 | `src/battle` | 격자 해전과 일기토 (지연 로딩) |
 | `src/ui` | 화면·시설·패널·모달 |
+| `src/game/cloud.ts` | 클라우드 저장 동기화 (선장 이름, 자동·수동 저장, 기기 간 충돌 선택) |
+| `server/` | 클라우드 저장 서버 (Google Apps Script) |
 | `scripts` | 지도 데이터(`npm run map`)와 항구 간 해로 거리표 생성 |
 
 지도 데이터: Natural Earth (public domain).

@@ -7,12 +7,36 @@ import { PORT } from './data/ports';
 
 const KEY = 'horizon.save.v1';
 
+/** Called after every local save (the cloud module subscribes). */
+let onSaved: (() => void) | null = null;
+export function onSave(f: () => void) { onSaved = f; }
+
 export function save() {
   if (!G) return;
   try {
     G.fog = encodeFog();
     localStorage.setItem(KEY, JSON.stringify(G));
   } catch { /* storage full or disabled */ }
+  onSaved?.();
+}
+
+/** The stored save as text, or null. */
+export function readRaw(): string | null {
+  try { return localStorage.getItem(KEY); } catch { return null; }
+}
+/** Replace the stored save with text from elsewhere (the cloud). */
+export function writeRaw(raw: string) {
+  try { localStorage.setItem(KEY, raw); return true; } catch { return false; }
+}
+
+/** Summary of a save text for "which one?" choices. */
+export function summarize(raw: string | null) {
+  if (!raw) return null;
+  try {
+    const g = JSON.parse(raw) as GameState;
+    const where = g.at.port ? PORT[g.at.port]?.name : '항해 중';
+    return { hero: HERO[g.hero]?.name ?? g.name, date: fmtDate(g.day), where, gold: g.gold, day: g.day };
+  } catch { return null; }
 }
 
 export function hasSave() {
@@ -20,13 +44,7 @@ export function hasSave() {
 }
 
 export function saveInfo() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const g = JSON.parse(raw) as GameState;
-    const where = g.at.port ? PORT[g.at.port]?.name : '항해 중';
-    return { hero: HERO[g.hero]?.name ?? g.name, date: fmtDate(g.day), where, gold: g.gold };
-  } catch { return null; }
+  return summarize(readRaw());
 }
 
 export function load(): boolean {
