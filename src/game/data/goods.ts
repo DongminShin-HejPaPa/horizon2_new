@@ -1,0 +1,55 @@
+import type { Good } from '../types';
+
+// homes = regions where the good is produced (cheap)
+export const GOODS: Good[] = [
+  { id: 'wheat', name: '밀', cat: 'food', base: 12, homes: [0, 3] },
+  { id: 'rice', name: '쌀', cat: 'food', base: 12, homes: [7, 8, 10] },
+  { id: 'cod', name: '염장 대구', cat: 'food', base: 18, homes: [0] },
+  { id: 'salt', name: '소금', cat: 'food', base: 10, homes: [1, 4] },
+  { id: 'cheese', name: '치즈', cat: 'food', base: 22, homes: [0] },
+  { id: 'oil', name: '올리브유', cat: 'food', base: 26, homes: [2, 3] },
+  { id: 'sugar', name: '설탕', cat: 'food', base: 40, homes: [11, 12, 4] },
+  { id: 'wine', name: '포도주', cat: 'drink', base: 32, homes: [1, 2] },
+  { id: 'beer', name: '맥주', cat: 'drink', base: 16, homes: [0] },
+  { id: 'coffee', name: '커피', cat: 'drink', base: 60, homes: [6] },
+  { id: 'tea', name: '차', cat: 'drink', base: 70, homes: [10] },
+  { id: 'cacao', name: '카카오', cat: 'drink', base: 58, homes: [11, 13] },
+  { id: 'pepper', name: '후추', cat: 'spice', base: 85, homes: [7, 8] },
+  { id: 'cinnamon', name: '계피', cat: 'spice', base: 110, homes: [7] },
+  { id: 'clove', name: '정향', cat: 'spice', base: 165, homes: [9] },
+  { id: 'nutmeg', name: '육두구', cat: 'spice', base: 185, homes: [9] },
+  { id: 'ginger', name: '생강', cat: 'spice', base: 45, homes: [7, 10] },
+  { id: 'saffron', name: '사프란', cat: 'spice', base: 140, homes: [3, 6] },
+  { id: 'wool', name: '양모', cat: 'textile', base: 28, homes: [0, 1] },
+  { id: 'woolcloth', name: '모직물', cat: 'textile', base: 58, homes: [0] },
+  { id: 'cotton', name: '면화', cat: 'textile', base: 24, homes: [6, 7] },
+  { id: 'calico', name: '캘리코', cat: 'textile', base: 52, homes: [7] },
+  { id: 'linen', name: '리넨', cat: 'textile', base: 40, homes: [0, 1] },
+  { id: 'silk', name: '비단', cat: 'textile', base: 150, homes: [10] },
+  { id: 'glass', name: '유리 공예품', cat: 'craft', base: 92, homes: [3] },
+  { id: 'porcelain', name: '자기', cat: 'craft', base: 135, homes: [10] },
+  { id: 'lacquer', name: '칠기', cat: 'craft', base: 120, homes: [10] },
+  { id: 'carpet', name: '융단', cat: 'craft', base: 105, homes: [3, 6] },
+  { id: 'arms', name: '무기류', cat: 'craft', base: 78, homes: [0, 1] },
+  { id: 'incense', name: '유향', cat: 'luxury', base: 80, homes: [6] },
+  { id: 'ivory', name: '상아', cat: 'luxury', base: 125, homes: [4, 5] },
+  { id: 'pearl', name: '진주', cat: 'luxury', base: 210, homes: [6, 11] },
+  { id: 'gems', name: '보석', cat: 'luxury', base: 270, homes: [7] },
+  { id: 'fur', name: '모피', cat: 'luxury', base: 96, homes: [0] },
+  { id: 'iron', name: '철', cat: 'metal', base: 30, homes: [0] },
+  { id: 'copper', name: '구리', cat: 'metal', base: 46, homes: [0, 10] },
+  { id: 'silver', name: '은', cat: 'metal', base: 185, homes: [10, 13] },
+  { id: 'gold', name: '금', cat: 'metal', base: 310, homes: [4, 5] },
+  { id: 'timber', name: '목재', cat: 'raw', base: 15, homes: [0, 8] },
+  { id: 'brazilwood', name: '브라질우드', cat: 'raw', base: 55, homes: [12] },
+  { id: 'indigo', name: '인디고', cat: 'raw', base: 72, homes: [7] },
+  { id: 'tobacco', name: '담배', cat: 'raw', base: 50, homes: [11, 12] },
+  { id: 'sandalwood', name: '백단향', cat: 'raw', base: 98, homes: [9] },
+  { id: 'camphor', name: '장뇌', cat: 'raw', base: 88, homes: [8, 10] },
+];
+
+export const GOOD: Record<string, Good> = Object.fromEntries(GOODS.map((g) => [g.id, g]));
+
+export const CAT_NAME: Record<string, string> = {
+  food: '식료품', drink: '기호품', spice: '향신료', textile: '섬유', craft: '공예품', luxury: '사치품', metal: '금속', raw: '원료',
+};

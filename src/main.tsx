@@ -1,0 +1,19 @@
+import { render } from 'preact';
+import '@fontsource/nanum-myeongjo/400.css';
+import '@fontsource/nanum-myeongjo/800.css';
+import '@fontsource/im-fell-english/400.css';
+import '@fontsource/im-fell-english/400-italic.css';
+import '@fontsource/im-fell-english-sc/400.css';
+import './styles/theme.css';
+import './styles/screens.css';
+import { App } from './ui/App';
+import { loadWorld } from './map/geo';
+
+loadWorld();
+render(<App />, document.getElementById('app')!);
+const boot = document.getElementById('boot');
+if (boot) { boot.style.opacity = '0'; setTimeout(() => boot.remove(), 450); }
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}

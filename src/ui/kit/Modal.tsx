@@ -1,0 +1,39 @@
+import type { ComponentChildren } from 'preact';
+import { Icon } from './Icon';
+
+export function Modal({ title, sub, children, foot, onClose, wide, tone }: {
+  title?: ComponentChildren; sub?: ComponentChildren; children?: ComponentChildren; foot?: ComponentChildren;
+  onClose?: () => void; wide?: boolean; tone?: 'bad' | 'good' | 'calm';
+}) {
+  return (
+    <div class="scrim" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
+      <div class={`modal paper frame corners ${wide ? 'wide' : ''}`} style={wide ? 'max-width:min(46rem, calc(100vw - 1.5rem))' : ''}>
+        {(title || onClose) && (
+          <div class="modal-head flex" style="align-items:flex-start;gap:.6rem">
+            <div class="f1">
+              {sub && <div class="h-sub" style={tone === 'bad' ? 'color:var(--rubric)' : ''}>{sub}</div>}
+              {title && <div class="h-title">{title}</div>}
+            </div>
+            {onClose && <button class="icon-btn" onClick={onClose} aria-label="닫기"><Icon name="close" /></button>}
+          </div>
+        )}
+        <div class="modal-body scroll">{children}</div>
+        {foot && <div class="modal-foot">{foot}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Stepper({ value, min, max, step = 1, onChange }: { value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
+  return (
+    <div class="flex" style="align-items:center;gap:.35rem">
+      <button class="btn ghost xs" style="width:2rem" onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min}><Icon name="minus" size="1em" /></button>
+      <input
+        type="range" min={min} max={Math.max(min, max)} step={1} value={value}
+        onInput={(e) => onChange(Number((e.target as HTMLInputElement).value))}
+        class="range f1"
+      />
+      <button class="btn ghost xs" style="width:2rem" onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max}><Icon name="plus" size="1em" /></button>
+    </div>
+  );
+}
