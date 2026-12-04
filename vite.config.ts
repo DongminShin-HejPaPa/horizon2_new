@@ -14,13 +14,33 @@ function woff2Only(): Plugin {
   };
 }
 
-export default defineConfig({
+const GOOGLE_FONTS =
+  'https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;800&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap';
+
+/** `--mode artifact`: a build for hosts that serve fonts from Google Fonts and allow no service worker. */
+function artifactHost(): Plugin {
+  return {
+    name: 'artifact-host',
+    enforce: 'pre',
+    resolveId(id) { return id.startsWith('@fontsource/') ? '\0empty-font.css' : null; },
+    load(id) { return id === '\0empty-font.css' ? '' : null; },
+    transformIndexHtml(html) {
+      return html
+        .replace(/\s*<link rel="(manifest|icon|apple-touch-icon)"[^>]*>/g, '')
+        .replace('</title>', `</title>\n    <link rel="preconnect" href="https://fonts.googleapis.com" />\n    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n    <link rel="stylesheet" href="${GOOGLE_FONTS}" />`);
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [woff2Only(), preact()],
+  plugins: [mode === 'artifact' ? artifactHost() : woff2Only(), preact()],
+  publicDir: mode === 'artifact' ? false : 'public',
   build: {
     target: 'es2020',
     assetsInlineLimit: 2048,
     cssCodeSplit: false,
+    outDir: mode === 'artifact' ? 'dist-artifact' : 'dist',
   },
   server: { host: true },
-});
+}));

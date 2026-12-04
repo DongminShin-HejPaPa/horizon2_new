@@ -14,7 +14,7 @@ render(<App />, document.getElementById('app')!);
 const boot = document.getElementById('boot');
 if (boot) { boot.style.opacity = '0'; setTimeout(() => boot.remove(), 450); }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'artifact') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
