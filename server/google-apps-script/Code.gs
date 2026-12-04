@@ -1,8 +1,11 @@
 /**
+ * @OnlyCurrentDoc
+ *
  * Horizon — cloud saves on Google Apps Script.
  *
- * Saves live in a spreadsheet ("Horizon 클라우드 저장") that this script creates in the owner's Drive.
- * One row per captain: key | name | rev | updated | created | data.
+ * Create this script from inside a Google Sheet (확장 프로그램 → Apps Script). The line above limits it to
+ * that one spreadsheet, so Google asks for a narrow permission instead of access to all of Drive.
+ * One row per captain on the "saves" tab: key | name | rev | updated | created | data.
  * There are no passwords by design: the captain name is the key. Nothing personal is stored.
  *
  * Setup: see server/README.md (paste → run setup → deploy as a web app → share the /exec URL).
@@ -12,7 +15,7 @@ const MAX_DATA = 48000;      // one sheet cell holds at most 50,000 characters
 const MAX_CAPTAINS = 5000;   // a ceiling against someone filling the sheet
 const NAME_RE = /^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ·._-]{2,16}$/;
 
-/** Run once from the editor: creates the spreadsheet and asks for the permissions the web app needs. */
+/** Run once from the editor: prepares the "saves" tab and asks for permission. */
 function setup() {
   const sh = sheet_();
   Logger.log('Ready: ' + sh.getParent().getUrl());
@@ -90,35 +93,24 @@ function findRow_(sh, key) {
 }
 
 function sheet_() {
-  const props = PropertiesService.getScriptProperties();
-  let ss = open_(props.getProperty('SHEET_ID'));
-  if (!ss) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
-      ss = open_(props.getProperty('SHEET_ID'));
-      if (!ss) {
-        ss = SpreadsheetApp.create('Horizon 클라우드 저장');
-        props.setProperty('SHEET_ID', ss.getId());
+      sh = ss.getSheetByName(SHEET_NAME);
+      if (!sh) {
+        sh = ss.insertSheet(SHEET_NAME);
+        sh.getRange('A:F').setNumberFormat('@'); // keep names like 0012 or 3-4 as text
+        sh.appendRow(['key', 'name', 'rev', 'updated', 'created', 'data']);
+        sh.setFrozenRows(1);
       }
     } finally {
       lock.releaseLock();
     }
   }
-  let sh = ss.getSheetByName(SHEET_NAME);
-  if (!sh) {
-    sh = ss.getSheets()[0];
-    sh.setName(SHEET_NAME);
-    sh.getRange('A:F').setNumberFormat('@'); // keep names like 0012 or 3-4 as text
-    sh.appendRow(['key', 'name', 'rev', 'updated', 'created', 'data']);
-    sh.setFrozenRows(1);
-  }
   return sh;
-}
-
-function open_(id) {
-  if (!id) return null;
-  try { return SpreadsheetApp.openById(id); } catch (e) { return null; }
 }
 
 function json_(o) {
