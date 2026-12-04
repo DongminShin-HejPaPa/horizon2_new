@@ -40,7 +40,7 @@ export function Title() {
     setFetching(true);
     const r = await claim(profile.name);
     setFetching(false);
-    toast(r === 'ok' ? '클라우드의 항해를 불러왔다.' : r === 'empty' ? '클라우드에 저장된 항해가 아직 없다.' : '클라우드에 닿지 못했다.', r === 'ok' ? 'good' : 'bad');
+    toast(r === 'ok' ? '클라우드의 항해를 불러왔다.' : r === 'empty' ? '클라우드에 저장된 항해가 아직 없다.' : r === 'unreadable' ? '클라우드의 기록을 읽지 못했다.' : '클라우드에 닿지 못했다.', r === 'ok' ? 'good' : 'bad');
   };
 
   return (

@@ -27,6 +27,7 @@ export function CaptainForm({ onDone, onSkip }: { onDone?: () => void; onSkip?: 
     if (r === 'error') { setErr('서버에 연결하지 못했습니다. 잠시 뒤 다시 해 보세요.'); setOffline(true); return; }
     if (r === 'taken') { setErr('이미 누군가 쓰는 이름입니다. 직접 쓰던 이름이라면 아래 ‘불러오기’로 들어오세요.'); return; }
     if (r === 'notfound') { setErr('그 이름으로 저장된 항해가 없습니다. 철자를 확인해 보세요.'); return; }
+    if (r === 'unreadable') { setErr('클라우드의 기록을 이 브라우저에서 읽지 못했습니다. 최신 브라우저에서 다시 해 보세요.'); return; }
     if (mode === 'new') toast(`선장 ‘${n}’ 등록. 다른 기기에서도 이 이름으로 이어 할 수 있다.`, 'good', 4200);
     else toast(r === 'empty' ? `선장 ‘${n}’로 들어왔다. 아직 저장된 항해는 없다.` : `‘${n}’의 항해를 불러왔다.`, 'good', 3600);
     onDone?.();

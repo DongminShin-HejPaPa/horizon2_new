@@ -99,7 +99,7 @@ async function unpack(data: string): Promise<string> {
 }
 
 // ---------------------------------------------------------------- captain
-export type Outcome = 'ok' | 'taken' | 'notfound' | 'empty' | 'error';
+export type Outcome = 'ok' | 'taken' | 'notfound' | 'empty' | 'unreadable' | 'error';
 
 /** Claim a new captain name; the current local save (if any) goes up right away. */
 export async function register(name: string): Promise<Outcome> {
@@ -128,8 +128,9 @@ export async function claim(name: string): Promise<Outcome> {
       if (profile.dirty) void push();
       return 'empty';
     }
-    const raw = await unpack(r.data);
-    if (!summarize(raw)) return 'error';
+    let raw: string;
+    try { raw = await unpack(r.data); } catch { return 'unreadable'; }
+    if (!summarize(raw)) return 'unreadable'; // never overwrite this device's save with something it cannot read
     writeRaw(raw);
     profile = { name: n, rev: r.rev ?? 0, dirty: false, sent: hash(raw), syncedAt: Date.now() };
     persist();
@@ -184,8 +185,15 @@ export async function push(manual = false, force = false): Promise<boolean> {
       }
       if (r.error === 'conflict' && r.data) {
         const cloudRaw = await unpack(r.data);
-        if (hash(cloudRaw) === profile!.sent || hash(cloudRaw) === h) {
-          // the server already holds what we sent last (a beacon got there): catch up and go again
+        if (hash(cloudRaw) === h) {
+          // the server already holds exactly this save (an exit beacon got there first)
+          profile!.rev = r.rev ?? profile!.rev; profile!.sent = h; profile!.dirty = false; profile!.syncedAt = Date.now();
+          persist(); setStatus('ok');
+          if (manual) toast('클라우드에 저장했다.', 'good');
+          return true;
+        }
+        if (hash(cloudRaw) === profile!.sent) {
+          // the server holds our earlier beacon and we have moved on since: catch up and send again
           profile!.rev = r.rev ?? profile!.rev; persist();
           again = true;
           return true;
@@ -274,6 +282,13 @@ export async function resolveConflict(keep: 'local' | 'cloud', cloudRaw: string,
     await push(true, true);
   }
 }
+
+// Another tab of the game in this browser changed the captain record: adopt it, so a stale tab never writes old state back.
+window.addEventListener('storage', (e) => {
+  if (e.key !== PKEY) return;
+  try { const p = JSON.parse(e.newValue || 'null'); profile = p && typeof p.name === 'string' ? p : null; } catch { profile = null; }
+  changed();
+});
 
 // Saving on the way out also protects local-only play: trades made in port are kept even if the app is swiped away.
 if (cloudOn) onSave(markDirty);
