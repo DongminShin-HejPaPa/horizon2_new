@@ -52,6 +52,18 @@ export interface NpcFleet {
 
 export interface LogEntry { d: number; t: string; k?: 'trade' | 'sea' | 'battle' | 'find' | 'story' }
 
+/** One port of call on a standing trade route. buy: 'auto' (most profitable for the next leg), 'none', or a good id. */
+export interface AutoStop { port: string; buy: string; sell: 'profit' | 'all' | 'none' }
+export interface AutoRoute {
+  stops: AutoStop[];
+  i: number; // index of the stop being sailed to
+  on: boolean;
+  hold: boolean; // paused by the captain; do not resume by itself
+  loops: number;
+  legs: number;
+  profit: number;
+}
+
 export interface GameState {
   v: number;
   hero: HeroId;
@@ -98,4 +110,5 @@ export interface GameState {
   tally: { profit: number; sunk: number; captured: number; pirates: number; won: number; voyages: number; maxDays: number; visited: string[] };
   calm: number;
   ended?: boolean;
+  auto?: AutoRoute;
 }

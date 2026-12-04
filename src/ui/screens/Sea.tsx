@@ -8,9 +8,11 @@ import { Icon } from '../kit/Icon';
 import { estimateDays, nearbyDiscovery, planRoute, search, setRoute, stopRoute } from '../../game/systems/sailing';
 import { windAt, windName, windStrName } from '../../game/systems/wind';
 import { enterPort } from '../../game/game';
-import { canEnter, crewMax, regionAt, supplyDays } from '../../game/rules';
+import { canEnter, crewMax, fmt, regionAt, supplyDays } from '../../game/rules';
+import { holdAuto, stopAuto } from '../../game/systems/traderoute';
 import { distKm } from '../../map/geo';
 import type { Pt } from '../../map/path';
+import { jo } from '../../game/josa';
 
 interface Preview { pts: Pt[]; dest: string | null; days: number; label: string }
 
@@ -20,6 +22,14 @@ export function SeaScreen() {
   const [pv, setPv] = useState<Preview | null>(null);
   useEffect(() => { mapCtl.preview = pv ? { pts: pv.pts, dest: pv.dest } : null; }, [pv]);
   useEffect(() => () => { mapCtl.preview = null; }, []);
+  // A standing trade route sails on by itself once events are dealt with, unless the captain holds it.
+  useEffect(() => {
+    const a = G?.auto;
+    if (!a?.on || a.hold || !G.route || pv || ui.modal || ui.panel || ui.screen !== 'sea' || !ui.paused) return;
+    if (G.fleet[0].hp < G.fleet[0].maxHp * 0.3) { stopAuto('기함이 크게 상해 자동 운항을 멈췄다. 가까운 항구에서 수리하자.'); return; }
+    const t = setTimeout(() => { if (G.auto?.on && !G.auto.hold && !ui.modal && !ui.panel) setUI({ paused: false }); }, 350);
+    return () => clearTimeout(t);
+  }, [ui.modal, ui.paused, ui.panel, pv, g?.auto?.on, g?.auto?.hold]);
   if (!g || g.at.port) return null;
 
   const nearPort = g.knownPorts.map((id) => ({ id, km: distKm(g.at.lon, g.at.lat, PORT[id].lon, PORT[id].lat) }))
@@ -31,7 +41,8 @@ export function SeaScreen() {
   const sd = supplyDays();
 
   const enter = (id: string) => {
-    if (!canEnter(id)) { toast(`${PORT[id].name}은(는) 우리 배의 입항을 거부한다.`, 'bad'); return; }
+    if (!canEnter(id)) { toast(`${jo(PORT[id].name, '은')} 우리 배의 입항을 거부한다.`, 'bad'); return; }
+    stopAuto();
     stopRoute();
     setPv(null);
     enterPort(id);
@@ -53,6 +64,7 @@ export function SeaScreen() {
 
   const go = () => {
     if (!pv) return;
+    if (G.auto?.on) { stopAuto(); toast('직접 항로를 정해 교역 항로 자동 운항을 해제했다.'); }
     setRoute(pv.pts, pv.dest);
     mapCtl.follow = true;
     setPv(null);
@@ -107,10 +119,26 @@ export function SeaScreen() {
             <button class="btn ghost sm" onClick={() => setPv(null)}>취소</button>
             <button class="btn red sm" onClick={go}><Icon name="play" /> 출항</button>
           </div>
+        ) : g.route && g.auto?.on ? (
+          <div class="route-card paper frame-ink auto">
+            <div class="grow">
+              <div class="serif" style="font-weight:800">
+                <span class="auto-tag">교역 항로</span> {jo(g.route.dest ? PORT[g.route.dest].name : '…', '으로')} <span class="tiny muted num">{g.auto.i + 1}/{g.auto.stops.length}</span>
+              </div>
+              <div class="small num muted">약 {Math.ceil(remain)}일 · {g.auto.loops + 1}바퀴째 · 누적 <b class={g.auto.profit >= 0 ? 'gain' : 'loss'}>{g.auto.profit >= 0 ? '+' : '−'}{fmt(Math.abs(g.auto.profit))}</b></div>
+            </div>
+            <div class="seg">
+              {[1, 2, 4].map((s) => <button key={s} class={ui.speed === s ? 'on' : ''} onClick={() => setUI({ speed: s })}>{s}×</button>)}
+            </div>
+            {sailing
+              ? <button class="btn ghost sm" onClick={() => holdAuto(true)}><Icon name="pause" /> 정지</button>
+              : <button class="btn red sm" onClick={() => holdAuto(false)}><Icon name="play" /> 재개</button>}
+            <button class="btn ghost sm" onClick={() => setUI({ panel: 'route', paused: true })} aria-label="교역 항로 설정"><Icon name="route" /></button>
+          </div>
         ) : g.route ? (
           <div class="route-card paper frame-ink">
             <div class="grow">
-              <div class="serif" style="font-weight:800">{g.route.dest ? PORT[g.route.dest].name : '지정 해역'}으로</div>
+              <div class="serif" style="font-weight:800">{jo(g.route.dest ? PORT[g.route.dest].name : '지정 해역', '으로')}</div>
               <div class="small num muted">남은 거리 약 {Math.ceil(remain)}일</div>
             </div>
             <div class="seg">

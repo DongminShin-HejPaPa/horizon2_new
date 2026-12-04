@@ -35,6 +35,7 @@ export function load(): boolean {
     if (!raw) return false;
     const g = JSON.parse(raw) as GameState;
     decodeFog(g.fog);
+    if (g.auto?.on) g.auto.hold = true; // a resumed game waits for the captain before sailing on
     setGame(g);
     return true;
   } catch { return false; }

@@ -14,6 +14,7 @@ import { save, wipe } from '../../game/save';
 import { Icon } from '../kit/Icon';
 import { Crest, Monogram } from '../kit/Crest';
 import { QuestCard } from '../port/Guild';
+import { RoutePanel } from './RoutePanel';
 import { goFullscreen } from '../screens/Title';
 import type { Role, StatKey } from '../../game/types';
 
@@ -21,6 +22,7 @@ const TABS = [
   { id: 'captain', name: '선장', icon: 'person' },
   { id: 'fleet', name: '함대', icon: 'fleet' },
   { id: 'cargo', name: '화물', icon: 'cargo' },
+  { id: 'route', name: '항로', icon: 'route' },
   { id: 'log', name: '일지', icon: 'log' },
   { id: 'menu', name: '메뉴', icon: 'menu' },
 ];
@@ -46,6 +48,7 @@ export function Panels() {
           {ui.panel === 'captain' && <Captain />}
           {ui.panel === 'fleet' && <Fleet />}
           {ui.panel === 'cargo' && <Cargo />}
+          {ui.panel === 'route' && <RoutePanel />}
           {ui.panel === 'log' && <Log />}
           {ui.panel === 'menu' && <Menu />}
         </div>

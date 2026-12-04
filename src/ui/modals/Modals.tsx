@@ -20,6 +20,7 @@ import { startBattle } from '../../battle/engine';
 import { fmtDate } from '../../game/data/world';
 import type { Pt } from '../../map/path';
 import { save } from '../../game/save';
+import { jo } from '../../game/josa';
 
 export function Modals() {
   const ui = useUI();
@@ -122,7 +123,7 @@ function FleetModal({ id, approach }: { id: number; approach: boolean }) {
   const hail = () => {
     if (f.kind === 'merchant') {
       const g = Object.keys(f.cargo ?? {})[0];
-      setMsg(g ? `“${GOOD[g].name}을(를) 싣고 가는 길이오. 요즘 ${PORT[G.lastPort].name} 근처는 조용하더군.”` : '“좋은 바람이 함께하길.”');
+      setMsg(g ? `“${jo(GOOD[g].name, '을')} 싣고 가는 길이오. 요즘 ${PORT[G.lastPort].name} 근처는 조용하더군.”` : '“좋은 바람이 함께하길.”');
     } else setMsg('“용무가 없다면 거리를 두시오.”');
   };
   const attackPeaceful = !hostile && f.kind !== 'pirate';
@@ -259,7 +260,7 @@ function BattleResult({ r }: { r: BattleSummary }) {
   return (
     <Modal sub={r.win ? 'Victoria' : r.fled ? 'Fuga' : 'Clades'} title={r.win ? '승리' : r.fled ? '이탈' : '패배'} tone={r.win ? 'good' : 'bad'}
       foot={<button class="btn" onClick={done}>항해 계속</button>}>
-      <p class="serif">{r.win ? `${r.enemy}을(를) 격파했다.` : r.fled ? '포연을 뚫고 전장을 벗어났다.' : '함대는 큰 피해를 입고 간신히 물러났다.'}</p>
+      <p class="serif">{r.win ? `${jo(r.enemy, '을')} 격파했다.` : r.fled ? '포연을 뚫고 전장을 벗어났다.' : '함대는 큰 피해를 입고 간신히 물러났다.'}</p>
       <dl class="kv">
         {r.gold > 0 && <><dt>노획 금화</dt><dd class="num gain">+{fmt(r.gold)}</dd></>}
         {r.goods.length > 0 && <><dt>노획 화물</dt><dd>{r.goods.map(([g, n]) => `${GOOD[g].name} ${n}`).join(', ')}</dd></>}

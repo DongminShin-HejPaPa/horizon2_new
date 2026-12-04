@@ -15,6 +15,8 @@ import { addXp, addFame, log } from './progress';
 import { storyCheck } from './story';
 import { save } from '../save';
 import { expireQuests } from './quests';
+import { autoArrive, stopAuto } from './traderoute';
+import { jo } from '../josa';
 
 export const DAYS_PER_SEC = 0.75;
 
@@ -183,9 +185,11 @@ function arrive() {
   if (dest) {
     const p = PORT[dest];
     if (p.nation && p.nation !== G.nation && G.relations[p.nation] <= -40) {
-      toast(`${p.name}은(는) 입항을 거부했다. (${p.nation} 관계 악화)`, 'bad');
+      toast(`${jo(p.name, '은')} 입항을 거부했다. (${p.nation} 관계 악화)`, 'bad');
+      stopAuto();
       return;
     }
+    if (autoArrive(dest)) { emit(); return; }
     enterPort(dest);
     setUI({ screen: 'port', facility: PORT[dest].kind === 'anchorage' ? 'harbor' : 'market', panel: null });
   }
@@ -202,7 +206,7 @@ function checkPorts() {
       addXp('explore', 25);
       addFame('explore', 8);
       toast(`새 항구 발견 — ${p.name}`, 'good');
-      log(`해도에 없던 항구 ${p.name}을(를) 찾았다.`, 'find');
+      log(`해도에 없던 항구 ${jo(p.name, '을')} 찾았다.`, 'find');
     }
   }
 }
@@ -255,6 +259,7 @@ export function search() {
 }
 
 function wreck() {
+  stopAuto();
   setUI({ paused: true });
   G.route = null;
   openModal('wreck');

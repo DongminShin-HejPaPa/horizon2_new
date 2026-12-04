@@ -177,8 +177,8 @@ export function hireOfficer(id: string) {
   const taken = new Set(G.officers.map((x) => x.role));
   const role = (['navigator', 'purser', 'gunner', 'mate'] as Role[]).find((r) => !taken.has(r)) ?? null;
   G.officers.push({ id, role, hiredDay: Math.floor(G.day) });
-  toast(`${o.name}이(가) 합류했다.`, 'good');
-  log(`항해사 ${o.name}을(를) 고용했다.`);
+  toast(`${jo(o.name, '이')} 합류했다.`, 'good');
+  log(`항해사 ${jo(o.name, '을')} 고용했다.`);
   emit();
 }
 export function dismissOfficer(id: string) {
@@ -211,7 +211,7 @@ export function buyShip(type: string, name?: string) {
   const used = new Set(G.fleet.map((s) => s.name));
   const nm = name || SHIP_NAMES.find((n) => !used.has(n)) || pick(SHIP_NAMES);
   G.fleet.push(makeShip(type, nm, 0, 'falconet'));
-  log(`${t.name} "${nm}"을(를) 구입했다.`);
+  log(`${t.name} ${jo('"' + nm + '"', '을')} 구입했다.`);
   toast(`${t.name} ${nm} 진수!`, 'good');
   emit();
   return true;
@@ -226,7 +226,7 @@ export function sellShip(uid: number) {
   // crew & cargo overflow
   G.crew = Math.min(G.crew, crewMax());
   trimCargo();
-  log(`${SHIP[s.type].name} "${s.name}"을(를) ${v.toLocaleString()} 두카트에 팔았다.`);
+  log(`${SHIP[s.type].name} ${jo('"' + s.name + '"', '을')} ${v.toLocaleString()} 두카트에 팔았다.`);
   emit();
 }
 export function repairCost(s: Ship) { return Math.round((s.maxHp - s.hp) * (SHIP[s.type].price / SHIP[s.type].hp) * 0.09); }
@@ -297,7 +297,7 @@ export function buyItem(id: string) {
       for (const r of CHART_AREAS[id]) if (port.lon >= r[0] && port.lon <= r[2] && port.lat <= r[1] && port.lat >= r[3] && !G.knownPorts.includes(port.id)) G.knownPorts.push(port.id);
     }
   }
-  toast(`${it.name}을(를) 손에 넣었다.`, 'good');
+  toast(`${jo(it.name, '을')} 손에 넣었다.`, 'good');
   emit();
 }
 
@@ -444,7 +444,7 @@ export function expedition(id: string) {
     G.found[id] = { d: Math.floor(G.day), reported: false };
     G.hints = G.hints.filter((h) => h !== id);
     addXp('explore', 60);
-    log(`내륙 탐사대가 ${d.name}을(를) 찾아냈다. (${days}일 소요)`, 'find');
+    log(`내륙 탐사대가 ${jo(d.name, '을')} 찾아냈다. (${days}일 소요)`, 'find');
     storyCheck('find');
   } else {
     log(`내륙 탐사대가 ${days}일 만에 빈손으로 돌아왔다.`, 'find');
@@ -474,7 +474,7 @@ export function rumor(pid: string): string {
     const q = pick(known);
     const gid = pick(q.sells);
     emit();
-    return `“${q.name}에 가면 ${GOOD_NAME(gid)}을(를) 싸게 살 수 있다더군. 거기서 멀리 갈수록 값이 뛰지.”`;
+    return `“${q.name}에 가면 ${jo(GOOD_NAME(gid), '을')} 싸게 살 수 있다더군. 거기서 멀리 갈수록 값이 뛰지.”`;
   }
   emit();
   return pick([
@@ -487,4 +487,5 @@ export function rumor(pid: string): string {
   ]);
 }
 import { GOOD } from './data/goods';
+import { jo } from './josa';
 const GOOD_NAME = (id: string) => GOOD[id].name;

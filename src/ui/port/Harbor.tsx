@@ -57,6 +57,7 @@ export function Harbor({ pid }: { pid: string }) {
         </div>
         {lowCrew && <p class="small loss" style="margin:.5rem 0 0">선원이 최소 운용 인원({crewMin()})보다 적어 속도가 크게 떨어진다. 주점에서 고용하자.</p>}
         <div class="flex gap-s" style="margin-top:auto;padding-top:.8rem">
+          <button class="btn ghost lg" onClick={() => setUI({ panel: 'route' })}><Icon name="route" /> 교역 항로{g.auto?.stops.length ? ` ${g.auto.stops.length}` : ''}</button>
           <button class="btn red lg f1" onClick={toSea}><Icon name="fleet" /> 바다로 나가기</button>
         </div>
       </section>

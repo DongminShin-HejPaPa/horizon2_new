@@ -11,6 +11,7 @@ import { addFame, addXp, log } from '../game/systems/progress';
 import { makeShip, trimCargo, shipValue } from '../game/game';
 import { storyCheck } from '../game/systems/story';
 import type { BattleSummary } from '../ui/modals/Modals';
+import { jo } from '../game/josa';
 
 export const BW = 13, BH = 7;
 
@@ -55,7 +56,7 @@ export function startBattle(fleetId: number) {
   const peaceful = f.kind === 'merchant' || (f.kind === 'navy' && G.relations[f.nation!] > -30);
   B = {
     fleetId, units, turn: 1, phase: 'player', sel: units[0].id, wind: { dx: Math.sin(rad), dy: -Math.cos(rad), dir: w.dir, str: w.str }, auto: false, anims: [],
-    log: [`${f.kind === 'boss' ? '검은 돛' : f.name}과(와) 교전을 시작했다.`], enemyName: f.kind === 'boss' ? '바르텔의 검은 돛 함대' : f.name, enemyKind: f.kind, peaceful,
+    log: [`${jo(f.kind === 'boss' ? '검은 돛' : f.name, '과')} 교전을 시작했다.`], enemyName: f.kind === 'boss' ? '바르텔의 검은 돛 함대' : f.name, enemyKind: f.kind, peaceful,
   };
   if (peaceful && f.nation) {
     G.relations[f.nation] = clamp(G.relations[f.nation] - (f.kind === 'navy' ? 35 : 25), -100, 100);
@@ -173,9 +174,9 @@ function melee(a: Unit, b: Unit) {
   const lossA = Math.round(Math.min(a.crew, sb * rnd(0.16, 0.3)));
   a.crew -= lossA; b.crew -= lossB;
   push({ kind: 'board', a: a.id, b: b.id, dur: 650 });
-  say(`${a.name}이(가) ${b.name}에 접현 — 아측 −${lossA}, 상대 −${lossB}`);
+  say(`${jo(a.name, '이')} ${b.name}에 접현 — 아측 −${lossA}, 상대 −${lossB}`);
   if (b.crew <= 0) { b.gone = 'captured'; b.crew = 0; say(`${b.name} 나포!`); }
-  if (a.crew <= 0) { a.gone = 'captured'; a.crew = 0; say(`${a.name}이(가) 역으로 점령당했다!`); }
+  if (a.crew <= 0) { a.gone = 'captured'; a.crew = 0; say(`${jo(a.name, '이')} 역으로 점령당했다!`); }
   bEmit();
 }
 
@@ -262,7 +263,7 @@ async function aiAct(u: Unit, foeSide: 0 | 1) {
     for (const c of cells) if (Math.abs(c[0] - edge) < Math.abs(best[0] - edge)) best = c;
     moveUnit(u, best[2]);
     await wait(150 * best[2].length + 60);
-    if (u.x === edge && Math.random() < 0.7) { u.gone = 'fled'; say(`${u.name}이(가) 전장을 이탈했다.`); bEmit(); return; }
+    if (u.x === edge && Math.random() < 0.7) { u.gone = 'fled'; say(`${jo(u.name, '이')} 전장을 이탈했다.`); bEmit(); return; }
     const t = foes.filter((f) => inRange(u, f)).sort((a, b) => a.hp - b.hp)[0];
     if (t) { fire(u, t); await wait(450); }
     return;
@@ -375,7 +376,7 @@ function finish(kind: 'win' | 'lose' | 'fled') {
       if (f.kind === 'boss') G.flags.bartelDefeated = 1;
       G.npc = G.npc.filter((x) => x.id !== f.id);
       G.morale = clamp(G.morale + 10, 0, 100);
-      log(`${B.enemyName}을(를) 격파했다.`, 'battle');
+      log(`${jo(B.enemyName, '을')} 격파했다.`, 'battle');
     } else if (kind === 'lose') {
       const lostGold = Math.round(G.gold * (f.kind === 'merchant' ? 0 : 0.35));
       G.gold -= lostGold;

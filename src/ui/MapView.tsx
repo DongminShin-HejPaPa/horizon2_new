@@ -315,6 +315,25 @@ function overlays(r: MapRenderer, t: number) {
     }
   }
 
+  // trade-route stops: numbered seals beside their ports, the next call filled in
+  const ar = G.auto;
+  if (ar && ar.stops.length) {
+    ctx.font = '700 9.5px "Nanum Myeongjo", serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ar.stops.forEach((st, k) => {
+      const p = PORT[st.port];
+      const [x0, y0] = r.toScreen(p.lon, p.lat);
+      const x = x0 - 9, y = y0 - 11;
+      if (!vis(x, y)) return;
+      const next = ar.on && k === ar.i;
+      ctx.lineWidth = 1.2;
+      ctx.fillStyle = next ? '#8e2c1f' : '#f3ead3'; ctx.strokeStyle = '#8e2c1f';
+      ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = next ? '#f3ead3' : '#8e2c1f';
+      ctx.fillText(String(k + 1), x, y + 0.5);
+    });
+  }
+
   // fleets in sight
   const sr = sightRadius() * 1.7 * 111;
   for (const f of G.npc) {
