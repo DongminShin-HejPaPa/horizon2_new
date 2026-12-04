@@ -41,6 +41,19 @@ export function fleetSpeed(heading: number, lon = G.at.lon, lat = G.at.lat) {
   return v * 31 * crewF * nav * quad * mor * calm;
 }
 
+/** Typical km/day over a long passage (mixed winds), for quick voyage estimates. */
+export function cruiseKmPerDay() {
+  let v = 1e9;
+  for (const s of G.fleet) {
+    const t = SHIP[s.type];
+    v = Math.min(v, t.speed * (0.75 + 0.25 * (s.hp / s.maxHp)) * (t.rig === 'square' ? 0.68 : 0.72));
+  }
+  const need = crewMin();
+  const crewF = G.crew >= need ? 1 : 0.35 + 0.65 * (G.crew / Math.max(1, need));
+  const nav = 0.88 + (duty('sea') / 100) * 0.26;
+  return Math.max(20, v * 31 * crewF * nav * (G.items.includes('quadrant') ? 1.06 : 1));
+}
+
 export function planRoute(lon: number, lat: number, dest: string | null) {
   const p = findPath(G.at.lon, G.at.lat, lon, lat);
   if (!p || p.length < 2) return null;

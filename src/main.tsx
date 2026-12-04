@@ -17,3 +17,9 @@ if (boot) { boot.style.opacity = '0'; setTimeout(() => boot.remove(), 450); }
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
+
+if (import.meta.env.DEV) {
+  Promise.all([import('./game/store'), import('./game/systems/npc'), import('./ui/MapView'), import('./battle/engine')]).then(([store, npc, map, battle]) => {
+    (window as unknown as { __h: unknown }).__h = { store, npc, map, battle };
+  });
+}

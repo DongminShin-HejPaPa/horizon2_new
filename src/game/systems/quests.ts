@@ -5,6 +5,7 @@ import { PORT, PORTS } from '../data/ports';
 import { GOOD, GOODS } from '../data/goods';
 import { DISCOVERIES } from '../data/discoveries';
 import { distKm } from '../../map/geo';
+import { seaKm } from '../data/seadist';
 import { freeCap, pick, rint, levelOf } from '../rules';
 import { spawnFleet } from './npc';
 import { sellPrice } from './economy';
@@ -25,7 +26,7 @@ function generate(pid: string): Quest[] {
   const p = PORT[pid];
   const out: Quest[] = [];
   const known = PORTS.filter((x) => x.kind === 'port' && x.id !== pid && G.knownPorts.includes(x.id));
-  const near = known.filter((x) => { const d = distKm(p.lon, p.lat, x.lon, x.lat); return d > 300 && d < 4500; });
+  const near = known.filter((x) => { const d = seaKm(pid, x.id); return d > 300 && d < 5200; });
   const n = p.size + 1;
   for (let i = 0; i < n; i++) {
     const r = Math.random();
@@ -33,8 +34,8 @@ function generate(pid: string): Quest[] {
       const to = pick(near);
       const g = pick(p.sells.length ? p.sells : ['wheat']);
       const qty = rint(2, 6) * 10;
-      const km = distKm(p.lon, p.lat, to.lon, to.lat);
-      const days = Math.round(km / 120 + 12);
+      const km = seaKm(pid, to.id);
+      const days = Math.round(km / 105 + 14);
       out.push({ id: G.nextQuest++, kind: 'deliver', from: pid, to: to.id, good: g, qty, reward: Math.round(qty * 1.6 + km * 0.32 * (1 + qty / 80)), due: 0, fame: 8 + Math.round(km / 300), title: `${to.name}행 화물 운송`, text: `${GOOD[g].name} ${qty}개를 ${days}일 안에 ${to.name}까지. 화물은 이쪽에서 싣는다.`, target: { lon: days, lat: 0 } });
     } else if (r < 0.66) {
       const cand = GOODS.filter((g) => !p.sells.includes(g.id) && g.homes.every((h) => h !== p.region));

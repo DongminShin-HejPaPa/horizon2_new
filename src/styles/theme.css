@@ -190,3 +190,4 @@ svg.ic { width: 1.25em; height: 1.25em; stroke: currentColor; fill: none; stroke
 .right { text-align: right; } .nowrap { white-space: nowrap; }
 .mt { margin-top: .75rem; } .mb { margin-bottom: .75rem; }
 .hidden { display: none !important; }
+.h-sub .num { font-family: var(--f-serif); font-style: normal; font-size: .92em; }

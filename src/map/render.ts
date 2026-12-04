@@ -16,6 +16,9 @@ export const C = {
 };
 
 const TS = 512;
+/** Tile span in degrees for a level: divides 360 exactly so tiles wrap seamlessly at the antimeridian. */
+const tileDeg = (level: number) => 360 / Math.max(1, Math.round((360 * level) / TS));
+const tilePx = (level: number) => Math.ceil(tileDeg(level) * level);
 const LEVELS = [5, 10, 20, 40, 80, 160];
 
 interface Tile { cv: HTMLCanvasElement; used: number }
@@ -128,10 +131,10 @@ export class MapRenderer {
   }
 
   private renderTile(level: number, tx: number, ty: number): HTMLCanvasElement {
-    const D = TS / level;
+    const D = tileDeg(level);
     const x0 = -180 + tx * D, y0 = LAT_TOP - ty * D;
     const cv = document.createElement('canvas');
-    cv.width = cv.height = TS;
+    cv.width = cv.height = tilePx(level);
     paintRegion(cv.getContext('2d')!, x0, y0, D, D, level, this.ringPaths, this.pat(cv.getContext('2d')!));
     return cv;
   }
@@ -171,8 +174,8 @@ export class MapRenderer {
       ctx.drawImage(ov, sx, sy, wpx, ov.height * ovScale);
     }
     const level = this.level();
-    const D = TS / level;
-    const scale = c.ppd / level; // css px per device tile px
+    const D = tileDeg(level);
+    const tpx = Math.ceil(D * c.ppd) + 1; // css px a tile covers on screen
     const txa = Math.floor((left + 180) / D), txb = Math.floor((left + this.w / c.ppd + 180) / D);
     const tya = Math.max(0, Math.floor((LAT_TOP - top) / D)), tyb = Math.floor((LAT_TOP - (top - this.h / c.ppd)) / D);
     let pending = false;
@@ -193,7 +196,7 @@ export class MapRenderer {
         t.used = this.frame;
         const wx = -180 + tx * D, wy = LAT_TOP - ty * D;
         const sx = (wx - left) * c.ppd, sy = (top - wy) * c.ppd;
-        ctx.drawImage(t.cv, Math.floor(sx), Math.floor(sy), Math.ceil(TS * scale) + 1, Math.ceil(TS * scale) + 1);
+        ctx.drawImage(t.cv, 0, 0, D * level, D * level, Math.floor(sx), Math.floor(sy), tpx, tpx);
       }
     }
     if (this.tiles.size > 34) {

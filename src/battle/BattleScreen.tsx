@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { B, BW, BH, onBattle, reach, moveUnit, fire, board, endTurn, autoPlayer, retreat, leaveBattle, inRange, dist, alive, animating, unitAt, checkEnd, wait1, type Unit } from './engine';
+import { B, BW, BH, onBattle, bEmit, reach, moveUnit, fire, board, endTurn, autoPlayer, retreat, leaveBattle, inRange, dist, alive, animating, unitAt, checkEnd, wait1, type Unit } from './engine';
 import { SHIP, CANNON } from '../game/data/ships';
 import { NATIONS } from '../game/data/world';
 import { G } from '../game/store';
@@ -63,12 +63,13 @@ export default function BattleScreen() {
       if (!sel.acted && !inRange(sel, u) && dist(sel, u) > 1 && !sel.moved) {
         // move into range automatically
         const R = CANNON[sel.cannon].range;
+        // in range if possible (keeping a little distance), otherwise close in as far as the wind allows
         let best: [number, number][] | null = null, bs = -1e9;
         for (const [k, p] of reach(sel)) {
           const [cx, cy] = k.split(',').map(Number);
           const d = dist({ x: cx, y: cy }, u);
-          if (d > R || d < 1) continue;
-          const s = -Math.abs(d - Math.max(2, R - 1)) * 3 - p.length;
+          if (d < 1) continue;
+          const s = d <= R ? 1000 - Math.abs(d - Math.max(2, R - 1)) * 3 - p.length : -d * 10 - p.length;
           if (s > bs) { bs = s; best = p; }
         }
         if (best) moveUnit(sel, best);
@@ -81,10 +82,26 @@ export default function BattleScreen() {
       if (p) { moveUnit(sel, p); setTarget(null); }
     }
   };
-  const onBattleRefresh = () => { setTarget((t) => t); };
+  const onBattleRefresh = () => bEmit();
 
   const doFire = () => { if (sel && tgt && inRange(sel, tgt) && !sel.acted) { fire(sel, tgt); setTarget(null); afterAct(); } };
-  const doBoard = () => { if (sel && tgt && dist(sel, tgt) === 1 && !sel.acted) { const r = board(sel, tgt); setTarget(null); if (r === 'done') afterAct(); } };
+  const boardPath = (): [number, number][] | null => {
+    if (!sel || !tgt || sel.acted) return null;
+    if (dist(sel, tgt) === 1) return [];
+    let best: [number, number][] | null = null;
+    for (const [k, p] of reach(sel)) {
+      const [cx, cy] = k.split(',').map(Number);
+      if (dist({ x: cx, y: cy }, tgt) === 1 && (!best || p.length < best.length)) best = p;
+    }
+    return best;
+  };
+  const bp = myTurn ? boardPath() : null;
+  const doBoard = () => {
+    const path = boardPath();
+    if (!sel || !tgt || !path) return;
+    const go = () => { if (!B || !alive(sel) || !alive(tgt)) return; const r = board(sel, tgt); setTarget(null); if (r === 'done') afterAct(); };
+    if (path.length) { moveUnit(sel, path); setTimeout(go, 140 * path.length + 80); } else go();
+  };
   const afterAct = () => {
     setTimeout(() => {
       if (!B || checkEnd()) return;
@@ -102,13 +119,13 @@ export default function BattleScreen() {
         <canvas ref={cv} class="fill" style="width:100%;height:100%;touch-action:none" onPointerUp={tap as unknown as (e: Event) => void} />
         <div class="bt-wind paper-glass">
           <svg viewBox="0 0 30 30" width="26" height="26"><g transform={`rotate(${b.wind.dir} 15 15)`}><path d="M15 25V6M15 4l-4 7h8z" stroke="#8e2c1f" stroke-width="1.8" fill="#8e2c1f" /></g></svg>
-          <span class="tiny">바람이 부는 쪽으로는 빠르고, 거슬러 가면 이동력이 두 배로 든다</span>
+          {b.turn === 1 && b.phase === 'player' && <span class="tiny">바람을 따라가면 빠르고, 거슬러 가면 이동력이 두 배로 든다</span>}
         </div>
       </div>
       <aside class="bt-side paper">
         <div class="bt-head">
           <div>
-            <div class="h-sub">Proelium · 제{b.turn}턴</div>
+            <div class="h-sub">Proelium · 제<span class="num">{b.turn}</span>턴</div>
             <div class="serif" style="font-weight:800">{b.phase === 'player' ? (b.auto ? '자동 전투 중' : '아군의 차례') : b.phase === 'enemy' ? '적의 차례' : '전투 종료'}</div>
           </div>
           <span class="chip red" style={f?.nation ? `color:${NATIONS[f.nation].color}` : ''}>{b.enemyName}</span>
@@ -119,7 +136,7 @@ export default function BattleScreen() {
             {tgt && <UnitCard u={tgt} label="목표" />}
             <div class="bt-actions">
               <button class="btn sm" disabled={!myTurn || !sel || !tgt || sel.acted || !inRange(sel, tgt)} onClick={doFire}><Icon name="cannon" /> 포격</button>
-              <button class="btn sm red" disabled={!myTurn || !sel || !tgt || sel.acted || dist(sel, tgt) !== 1} onClick={doBoard}><Icon name="sword" /> 접현</button>
+              <button class="btn sm red" disabled={!bp} onClick={doBoard}><Icon name="sword" /> 접현</button>
               <button class="btn ghost sm" disabled={!myTurn || !sel || sel.acted} onClick={() => { if (sel) { wait1(sel); afterAct(); } }}>대기</button>
             </div>
             <button class="btn block" disabled={!myTurn || animating()} onClick={() => { setTarget(null); endTurn(); }}>턴 종료 <Icon name="next" /></button>

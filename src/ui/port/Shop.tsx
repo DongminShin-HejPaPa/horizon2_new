@@ -4,6 +4,7 @@ import { fmt } from '../../game/rules';
 import { Icon } from '../kit/Icon';
 
 const KIND_ICON = { tool: 'shop', chart: 'chart', arms: 'sword', charm: 'star' };
+const ITEM_ICON: Record<string, string> = { quadrant: 'quadrant', lime: 'barrel', cat: 'cat', medicine: 'medicine', medal: 'medal', cuirass: 'cuirass' };
 
 export function Shop({ pid }: { pid: string }) {
   const g = useGame();
@@ -14,7 +15,7 @@ export function Shop({ pid }: { pid: string }) {
         const owned = g.items.includes(it.id);
         return (
           <div class="card-row" key={it.id}>
-            <Icon name={KIND_ICON[it.kind]} size="1.6rem" />
+            <Icon name={ITEM_ICON[it.id] ?? KIND_ICON[it.kind]} size="1.6rem" />
             <div class="grow">
               <b class="serif">{it.name}</b>
               <div class="tiny muted serif">{it.desc}</div>

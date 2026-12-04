@@ -5,22 +5,23 @@ import { NATIONS, REGIONS } from '../../game/data/world';
 import { buySupplies, depart, supplyCostFor } from '../../game/game';
 import { DAILY_RATION, fmt, freeCap, fleetCap, usedCap, supplyDays, crewMin } from '../../game/rules';
 import { WATER_PRICE, FOOD_PRICE } from '../../game/systems/economy';
-import { distKm } from '../../map/geo';
+import { seaKm } from '../../game/data/seadist';
+import { cruiseKmPerDay } from '../../game/systems/sailing';
 import { Icon } from '../kit/Icon';
 import { mapCtl } from '../MapView';
 
 export function Harbor({ pid }: { pid: string }) {
   const g = useGame();
   const [q, setQ] = useState('');
-  const p = PORT[pid];
   const perDay = Math.max(1, g.crew) * DAILY_RATION;
   const days = supplyDays();
   const presets = [20, 40, 60, 90, 120];
   const dests = useMemo(() => g.knownPorts.filter((id) => id !== pid)
-    .map((id) => ({ id, km: distKm(p.lon, p.lat, PORT[id].lon, PORT[id].lat) }))
+    .map((id) => ({ id, km: seaKm(pid, id) }))
     .sort((a, b) => a.km - b.km), [pid, g.knownPorts.length]);
   const shown = q ? dests.filter((d) => PORT[d.id].name.includes(q) || REGIONS[PORT[d.id].region].name.includes(q)) : dests;
   const lowCrew = g.crew < crewMin();
+  const speed = cruiseKmPerDay();
 
   const toSea = () => {
     if (!depart()) return;
@@ -64,7 +65,7 @@ export function Harbor({ pid }: { pid: string }) {
         <div class="rows scroll f1">
           {shown.map(({ id, km }) => {
             const d = PORT[id];
-            const est = Math.round((km * 1.3) / 180);
+            const est = Math.max(1, Math.round(km / speed));
             return (
               <button key={id} class="row tap" onClick={() => openModal('route', { dest: id, fromPort: pid })}>
                 <i class="dot" style={`background:${d.nation ? NATIONS[d.nation].color : '#9b8a6e'}`} />

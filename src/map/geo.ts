@@ -112,6 +112,7 @@ const STRAITS: number[][][] = [
   [[0.9, 51.45], [0.5, 51.5]], // Thames
   [[4.4, 51.9], [4.0, 52.0]], // Rhine mouth
   [[8.7, 53.9], [9.4, 53.8]], // Elbe
+  [[-3.4, 51.38], [-3.0, 51.45], [-2.7, 51.5]], // Severn to Avonmouth
 ];
 
 function carve(land: Uint8Array) {

@@ -22,7 +22,7 @@ export const PORTS: PortDef[] = [
   // ── 북유럽 (0)
   P('london', '런던', 'Londinium', 51.48, 0.55, 'ENG', '잉글랜드', 0, 3, ['woolcloth', 'wool', 'beer', 'arms', 'iron'], '템스 강의 왕도. 양모 상인 조합이 도시의 실권을 쥐고 있다.', { capital: true, known: true }),
   P('plymouth', '플리머스', 'Plymouth', 50.34, -4.15, 'ENG', '잉글랜드', 0, 2, ['wool', 'cod', 'beer'], '서쪽 바다를 향한 군항. 바다 사나이들의 선술집이 언덕마다 붙어 있다.', { known: true }),
-  P('bristol', '브리스틀', 'Bristol', 51.5, -3.05, 'ENG', '잉글랜드', 0, 2, ['woolcloth', 'cod', 'iron'], '서쪽 대양의 어장을 아는 어부들의 항구. 대구와 소문이 함께 거래된다.', { known: true }),
+  P('bristol', '브리스틀', 'Bristol', 51.5, -2.7, 'ENG', '잉글랜드', 0, 2, ['woolcloth', 'cod', 'iron'], '서쪽 대양의 어장을 아는 어부들의 항구. 대구와 소문이 함께 거래된다.', { known: true }),
   P('dublin', '더블린', 'Dublinum', 53.35, -6.1, 'ENG', '아일랜드', 0, 1, ['linen', 'cheese', 'beer'], '리피 강 어귀의 성곽 도시. 습한 바람과 리넨의 고장.', { known: true }),
   P('havre', '르아브르', 'Le Havre', 49.48, 0.05, 'FRA', '프랑스', 0, 2, ['linen', 'wheat', 'arms', 'wine'], '국왕의 명으로 막 세워진 새 항구. 갓 쌓은 성벽에서 회반죽 냄새가 난다.', { capital: true, known: true }),
   P('antwerp', '안트베르펜', 'Antverpia', 51.4, 3.9, 'ESP', '플랑드르', 0, 3, ['woolcloth', 'linen', 'arms', 'copper', 'cheese'], '스헬데 강의 거대한 시장. 유럽의 모든 화폐와 상품이 이 도시의 증권거래소를 지난다.', { known: true }),

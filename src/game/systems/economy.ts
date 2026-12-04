@@ -5,7 +5,13 @@ import { REGION_DIST, REGION_TASTE } from '../data/world';
 import { clamp, duty, isFriendlyPort, portEco } from '../rules';
 import { addXp, addFame, log } from './progress';
 
-const DIST_MULT = [0.6, 1.0, 1.32, 1.62, 1.9, 2.12, 2.3];
+const DIST_MULT = [0.6, 1.0, 1.34, 1.7, 2.1, 2.55, 2.95];
+/** How strongly distance moves a good's price: spices are the great prize, bullion travels flat. */
+const CAT_K: Partial<Record<string, number>> = { spice: 1.5, luxury: 1.15, metal: 0.75 };
+const PRECIOUS_K: Record<string, number> = { gold: 0.6, silver: 0.7 };
+function kOf(gid: string) { return PRECIOUS_K[gid] ?? CAT_K[GOOD[gid].cat] ?? 1; }
+/** Selling-price multiplier at hop distance d from the good's home. */
+function sellMult(gid: string, d: number) { return 1 + (DIST_MULT[Math.min(d, 6)] - 1) * kOf(gid); }
 
 function hash(s: string) {
   let h = 2166136261;
@@ -57,7 +63,11 @@ export function buyPrice(pid: string, gid: string) {
   const p = PORT[pid];
   const d = goodDist(p.region, gid);
   const m = market(pid).p[gid] ?? 0;
-  const base = GOOD[gid].base * (0.62 + 0.2 * Math.min(d, 4));
+  // At the source a good is cheap; anywhere else it is re-sold at close to the local selling price,
+  // so profit comes from carrying goods out of their home region, not from hopping between neighbours.
+  const k = kOf(gid);
+  const mult = d === 0 ? 1 - 0.38 * k : d === 1 ? 1 - 0.16 * k : sellMult(gid, d) * 0.86 * 0.97;
+  const base = GOOD[gid].base * mult;
   const eco = 1.04 - portEco(pid) * 0.008;
   return Math.max(1, base * eco * (1 + drift(pid, gid, G.day)) * (1 + m) * skillBuy() * friendBuy(pid));
 }
@@ -70,7 +80,7 @@ export function sellPrice(pid: string, gid: string) {
   const taste = REGION_TASTE[p.region]?.[g.cat] ?? 1;
   const m = market(pid).p[gid] ?? 0;
   const eco = 0.9 + portEco(pid) * 0.022;
-  const base = g.base * DIST_MULT[Math.min(d, 6)] * taste * 0.86;
+  const base = g.base * sellMult(gid, d) * taste * 0.86;
   return Math.max(1, base * eco * (1 + drift(pid, `s${gid}`, G.day)) * (1 + m) * skillSell() * friendSell(pid));
 }
 

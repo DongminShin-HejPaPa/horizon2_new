@@ -6,7 +6,7 @@ export const STAT_NAMES: Record<keyof Stats, string> = {
   lead: '통솔', sea: '항해', trade: '교섭', know: '학식', valor: '무용', gun: '포술',
 };
 export const STAT_HINT: Record<keyof Stats, string> = {
-  lead: '선원 사기·접현전',
+  lead: '사기·접현전',
   sea: '속도·폭풍 회피',
   trade: '매매 가격',
   know: '발견·탐사',

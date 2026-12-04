@@ -46,6 +46,13 @@ const P: Record<string, string> = {
   rest: 'M3 18v-7M3 14h18v4M21 18v-4a3 3 0 0 0-3-3h-7v3M7 13a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
   sound: 'M4 10v4h4l5 4V6L8 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
   mute: 'M4 10v4h4l5 4V6L8 10H4zM17 9l5 6M22 9l-5 6',
+  expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  quadrant: 'M4 20V5M4 20h15M4 5a15 15 0 0 1 15 15M4 20l11-11M7.5 11.5a7 7 0 0 1 5 5',
+  barrel: 'M7 3h10c1.5 3 1.5 15 0 18H7C5.5 18 5.5 6 7 3zM6 8h12M6 16h12M11 3v18',
+  cat: 'M5 20c0-5 2-8 7-8s7 3 7 8H5zM8 12.5V8l2.5 2h3L16 8v4.5M10 15h.01M14 15h.01M12 16.5v1M16.5 20c2 0 3-1 3.5-3',
+  medicine: 'M9 3h6v3H9zM8 6h8l1 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l1-3zM12 11v6M9 14h6',
+  medal: 'M8 3l4 6 4-6M12 21a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z',
+  cuirass: 'M6 4l3 2h6l3-2 2 5-2 1v8c-2 2-4 3-6 3s-4-1-6-3v-8L4 9l2-5zM9 6c0 2 1 3 3 3s3-1 3-3M12 9v11',
 };
 
 export function Icon({ name, size, class: cls, style }: { name: string; size?: number | string; class?: string; style?: string }) {
