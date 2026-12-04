@@ -21,7 +21,7 @@ const tileDeg = (level: number) => 360 / Math.max(1, Math.round((360 * level) / 
 const tilePx = (level: number) => Math.ceil(tileDeg(level) * level);
 const LEVELS = [5, 10, 20, 40, 80, 160];
 
-interface Tile { cv: HTMLCanvasElement; used: number }
+interface Tile { cv: HTMLCanvasElement; used: number; born?: number }
 
 export interface Camera { x: number; y: number; ppd: number }
 
@@ -180,7 +180,7 @@ export class MapRenderer {
     const txa = Math.floor((left + 180) / D), txb = Math.floor((left + this.w / c.ppd + 180) / D);
     const tya = Math.max(0, Math.floor((LAT_TOP - top) / D)), tyb = Math.floor((LAT_TOP - (top - this.h / c.ppd)) / D);
     let pending = false;
-    let made = 0;
+    let made = 0, visible = 0;
     for (let ty = tya; ty <= tyb; ty++) {
       if (LAT_TOP - ty * D <= LAT_BOTTOM) continue;
       for (let tx = txa; tx <= txb; tx++) {
@@ -190,19 +190,26 @@ export class MapRenderer {
         let t = this.tiles.get(key);
         if (!t) {
           if (made >= budgetTiles) { pending = true; continue; }
-          t = { cv: this.renderTile(level, ktx, ty), used: this.frame };
+          t = { cv: this.renderTile(level, ktx, ty), used: this.frame, born: performance.now() };
           this.tiles.set(key, t);
           made++;
         }
         t.used = this.frame;
+        visible++;
         const wx = -180 + tx * D, wy = LAT_TOP - ty * D;
         const sx = (wx - left) * c.ppd, sy = (top - wy) * c.ppd;
+        // a new tile fades in over the backdrop instead of popping
+        const age = (performance.now() - (t.born ?? 0)) / 280;
+        if (age < 1) { ctx.globalAlpha = Math.max(0.05, age); pending = true; }
         ctx.drawImage(t.cv, 0, 0, D * level, D * level, Math.floor(sx), Math.floor(sy), tpx, tpx);
+        ctx.globalAlpha = 1;
       }
     }
-    if (this.tiles.size > 34) {
+    // keep every tile on screen plus a margin: evicting visible tiles made big screens redraw them forever
+    const keep = Math.max(30, visible * 2 + 8);
+    if (this.tiles.size > keep + 4) {
       const arr = [...this.tiles.entries()].sort((a, b) => a[1].used - b[1].used);
-      for (let i = 0; i < arr.length - 30; i++) this.tiles.delete(arr[i][0]);
+      for (let i = 0; i < arr.length - keep; i++) if (arr[i][1].used !== this.frame) this.tiles.delete(arr[i][0]);
     }
     return pending;
   }

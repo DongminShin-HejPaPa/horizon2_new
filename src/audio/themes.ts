@@ -20,6 +20,9 @@ export interface Theme {
   accomp: Accomp[];
   drums?: { patterns: string[]; fill?: string; step: number; vel: number }[];
   sparse?: boolean;
+  /** Chords of an opening played once before the first pass, accompaniment only. */
+  intro?: string;
+  introAccomp?: Accomp[];
   waves?: number;
   gain?: number;
   drumGain?: number;
@@ -28,19 +31,24 @@ export interface Theme {
 export const THEMES: Record<string, Theme> = {
   // ---------------------------------------------------------------- title: the open horizon
   title: {
-    name: '수평선', bpm: 70, meter: 3,
-    chords: 'D A Bm G | D G A A | D A Bm F#m | G D A D',
+    name: '수평선', bpm: 64, meter: 3,
+    intro: 'D G D A',
+    introAccomp: [{ style: 'roll', inst: 'harp', oct: 3, vel: 0.7, step: 3, pan: -0.1 }],
+    chords: 'D A Bm G | D G A A | D A Bm F#m | G D A D | Bm F#m G D | Em Bm A A',
     lead: {
       inst: ['recorder', 'viol'], vel: 0.9,
       notes: `F#5:2 E5 | D5:2 C#5 | B4:2 D5 | G5:3 |
               F#5:2 A5 | B5:2 G5 | A5 G5 F#5 | E5:3 |
               F#5:2 E5 | C#5 D5 E5 | F#5:2 D5 | C#5:2 A4 |
-              B4 D5 G5 | F#5:2 D5 | E5:2 C#5 | D5:3`,
+              B4 D5 G5 | F#5:2 D5 | E5:2 C#5 | D5:3 |
+              D5:2 B4 | C#5:2 A4 | B4 D5 G5 | F#5:3 |
+              G5:2 E5 | F#5 D5 B4 | C#5:2 E5 | A5:3`,
     },
     harmony: { inst: 'viol', vel: 0.5 },
     accomp: [
       { style: 'arp', inst: 'harp', oct: 3, vel: 0.6, step: 0.5, pan: -0.2 },
       { style: 'pad', inst: 'strings', oct: 3, vel: 0.8, step: 3, pan: 0.15 },
+      { style: 'pulse', inst: 'lute', oct: 2, vel: 0.35, step: 3, pan: 0.25 },
     ],
   },
 

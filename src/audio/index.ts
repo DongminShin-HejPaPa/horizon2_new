@@ -10,7 +10,12 @@ let on = (() => { try { return localStorage.getItem(KEY) !== '0'; } catch { retu
 let eng: Engine | null = null;
 let ctx: AudioContext | null = null;
 let scene = 'title';
+let unlocked = false;
 const subs = new Set<() => void>();
+const supported = typeof window !== 'undefined' && !!(window.AudioContext || (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext);
+
+/** True while the first screen should wait for a tap so its music can begin with the title. */
+export function needsTap() { return on && supported && !unlocked; }
 
 export function musicOn() { return on; }
 /** For tests. */
@@ -57,7 +62,9 @@ function start() {
   if (!ctx) {
     try { ctx = new AC({ latencyHint: 'playback' }); } catch { return; }
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  const c0 = ctx;
+  const done = () => { if (!unlocked && c0.state === 'running') { unlocked = true; subs.forEach((f) => f()); } };
+  if (c0.state === 'suspended') void c0.resume().then(done, () => {}); else done();
   if (!eng) {
     const c = ctx;
     void import('./engine').then((m) => {

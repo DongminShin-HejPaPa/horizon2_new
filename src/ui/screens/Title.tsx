@@ -7,7 +7,7 @@ import { Icon } from '../kit/Icon';
 import { fmt } from '../../game/rules';
 import { claim, cloudOn, useCloud } from '../../game/cloud';
 import { CaptainForm, statusText } from '../cloud/Captain';
-import { setMusic, setScene, useMusic } from '../../audio';
+import { needsTap, setMusic, setScene, useMusic } from '../../audio';
 
 export function goFullscreen() {
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -30,6 +30,9 @@ export function Title() {
   const saved = hasSave() && !!info;
   const askName = cloudOn && !profile && !skipped;
   const music = useMusic();
+  // browsers allow sound only after a tap: the first screen asks for one, so the music begins with the title
+  const [tapped, setTapped] = useState(false);
+  const gate = needsTap() && !tapped;
   useEffect(() => setScene('title'), []);
 
   const cont = () => {
@@ -58,7 +61,12 @@ export function Title() {
           <div class="title-rule" />
           <div class="fell title-year">Anno Domini MDXXII</div>
         </div>
-        {askName ? (
+        {gate ? (
+          <div class="title-gate">
+            <span class="serif">화면을 누르면 항해가 시작됩니다</span>
+            <span class="fell">Tange, et vela dabimus</span>
+          </div>
+        ) : askName ? (
           <CaptainForm onDone={() => refresh((v) => v + 1)} onSkip={() => { skipped = true; refresh((v) => v + 1); }} />
         ) : (
           <div class="title-actions">
@@ -94,6 +102,7 @@ export function Title() {
           </div>
         )}
       </div>
+      {gate && <button class="fill title-gate-hit" aria-label="시작" onClick={() => setTapped(true)} />}
       <button class="title-sound icon-btn" onClick={() => setMusic(!music)} aria-label={music ? '음악 끄기' : '음악 켜기'}>
         <Icon name={music ? 'sound' : 'mute'} />
       </button>

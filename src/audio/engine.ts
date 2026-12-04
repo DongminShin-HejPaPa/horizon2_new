@@ -279,7 +279,8 @@ function under(m: number, ch: Ch): number | null {
 export interface Ev { t: number; inst: Inst | 'drum'; m: number; d: number; v: number; pan: number; kind?: string }
 
 /** One pass through a theme, with the variations of the given loop. */
-export function buildLoop(th: Theme, loop: number): { evs: Ev[]; len: number } {
+export function buildLoop(th: Theme, loop: number, intro = false): { evs: Ev[]; len: number } {
+  if (intro) th = { ...th, chords: th.intro!, lead: { ...th.lead, notes: '' }, harmony: undefined, drums: undefined, accomp: th.introAccomp ?? th.accomp.slice(0, 1) };
   const spb = 60 / th.bpm;
   const chords = parseChords(th.chords, th.meter);
   const lead = parseNotes(th.lead.notes);
@@ -415,15 +416,17 @@ class Player {
     this.drums = c.createGain(); this.drums.gain.value = th.drumGain ?? 0.8;
     this.out.connect(dest); this.drums.connect(this.out);
   }
+  intro = false;
   start(at: number) {
     this.out.gain.setValueAtTime(0, at);
     this.out.gain.linearRampToValueAtTime(this.th.gain ?? 1, at + 1.8);
     this.t0 = at + 0.1;
+    this.intro = !!this.th.intro; // the opening solo plays once, before the first pass
     this.next(true);
   }
   private next(first = false) {
-    if (!first) { this.t0 += this.len; this.loop++; }
-    const b = buildLoop(this.th, this.loop);
+    if (!first) { this.t0 += this.len; if (this.intro) this.intro = false; else this.loop++; }
+    const b = buildLoop(this.th, this.loop, first && this.intro);
     this.evs = b.evs; this.len = b.len; this.i = 0;
   }
   pump(now: number) {
@@ -507,9 +510,10 @@ export async function renderTest(id: string, seconds: number, rate = 22050, skip
   const drums = off.createGain(); drums.gain.value = th.drumGain ?? 0.8;
   out.connect(g.input); drums.connect(out);
   g.waves.gain.value = th.waves ?? 0;
-  let t0 = 0.05, loop = 0, events = 0;
+  let t0 = 0.05, loop = 0, events = 0, intro = !!th.intro;
   while (t0 < seconds) {
-    const b = buildLoop(th, loop++);
+    const b = intro ? buildLoop(th, 0, true) : buildLoop(th, loop++);
+    intro = false;
     for (const e of b.evs) if (t0 + e.t < seconds && !(skip.includes(e.inst)) && !(skip.includes('drum') && e.inst === 'drum')) { play1(off, out, drums, e, t0); events++; }
     t0 += b.len;
   }
