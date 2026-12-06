@@ -54,29 +54,41 @@ export function themeForPort(pid: string) {
   return 'americas';
 }
 
-/** Must run inside a user gesture: creates or wakes the audio context there, then loads the engine. */
-function start() {
+/** Must run inside a user gesture (a tap's release, a click or a key): creates or wakes the audio
+ *  there, plays one silent sample (Safari unlocks output only for a sound started in the gesture),
+ *  then loads the engine. Safe to call on every gesture until the audio really runs. */
+export function start() {
   if (!on) return;
   const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   if (!ctx) {
-    try { ctx = new AC({ latencyHint: 'playback' }); } catch { return; }
+    try { ctx = new AC({ latencyHint: 'playback' }); } catch { try { ctx = new AC(); } catch { return; } }
   }
   const c0 = ctx;
+  try {
+    const b = c0.createBuffer(1, 1, c0.sampleRate);
+    const s = c0.createBufferSource();
+    s.buffer = b; s.connect(c0.destination); s.start(0);
+  } catch { /* not yet allowed */ }
   const done = () => { if (!unlocked && c0.state === 'running') { unlocked = true; subs.forEach((f) => f()); } };
-  if (c0.state === 'suspended') void c0.resume().then(done, () => {}); else done();
+  if (c0.state !== 'running') void c0.resume().then(done, () => {}); else done();
   if (!eng) {
-    const c = ctx;
     void import('./engine').then((m) => {
       eng = m;
-      m.init(c);
+      m.init(c0);
       m.setEnabled(on);
       m.play(scene);
     });
   }
 }
 
-// iOS grants audio on some of these and not others depending on the version: listen to all of them
-const unlock = () => start();
-for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlock, { capture: true, passive: true });
-document.addEventListener('visibilitychange', () => eng?.pause(document.visibilityState === 'hidden'));
+// Gestures that count for sound: the release of a touch, a click, a key. (A touch's start does not,
+// and an audio context made there stays silent on iPhone.)
+const unlock = () => { if (!unlocked || ctx?.state !== 'running') start(); };
+for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) document.addEventListener(ev, unlock, { capture: true });
+document.addEventListener('visibilitychange', () => {
+  const hidden = document.visibilityState === 'hidden';
+  eng?.pause(hidden);
+  // Safari can leave the audio "interrupted" after a call or another app: wake it on return
+  if (!hidden && on && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {});
+});

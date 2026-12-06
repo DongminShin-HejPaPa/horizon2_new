@@ -312,3 +312,12 @@ input.range::-moz-range-thumb { width: 18px; height: 18px; background: var(--pap
 .title-gate-hit { position: absolute; inset: 0; z-index: 2; background: transparent; border: 0; cursor: pointer; }
 @keyframes gate-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .title-gate { animation: none; } }
+
+/* ================= the captain's secret ledger ================= */
+.cap-seal { display: inline-block; -webkit-tap-highlight-color: transparent; user-select: none; }
+.ch-col { display: flex; flex-direction: column; gap: .35rem; }
+.ch-row { display: flex; align-items: center; gap: .45rem; min-height: 2.2rem; }
+.ch-row > .ch-row { flex: 1; }
+.ch-label { width: 4.6rem; flex: none; font-size: .86rem; font-weight: 700; color: var(--ink-2); }
+.ch-val { width: 4.2rem; text-align: right; }
+.ch-big { font-size: 1.3rem; }

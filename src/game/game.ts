@@ -4,7 +4,7 @@ import type { GameState, HeroId, NationId, Role, Ship } from './types';
 import { HERO, OFFICER, ITEM, CHART_AREAS } from './data/people';
 import { SHIP, CANNON, SHIP_NAMES } from './data/ships';
 import { PORT, PORTS } from './data/ports';
-import { NATION_IDS, TITLES, dayFromDate } from './data/world';
+import { NATIONS, NATION_IDS, TITLES, dayFromDate } from './data/world';
 import { DISCOVERY } from './data/discoveries';
 import { clamp, crewMax, fleetCap, freeCap, maxShips, pick, portEco, usedCap, DAILY_RATION, shipName } from './rules';
 import { reveal, revealRect, resetFog } from './systems/fog';
@@ -203,7 +203,9 @@ export function restAtInn() {
 }
 
 export function officersHere(pid: string) {
-  return Object.values(OFFICER).filter((o) => o.port === pid && !G.officers.some((x) => x.id === o.id) && !(G.flags[`gone_${o.id}`]));
+  // the three captains' own companions sail only with their captain
+  const companions = new Set(Object.values(HERO).map((h) => h.officer));
+  return Object.values(OFFICER).filter((o) => o.port === pid && !companions.has(o.id) && !G.officers.some((x) => x.id === o.id) && !(G.flags[`gone_${o.id}`]));
 }
 export function hireOfficer(id: string) {
   const o = OFFICER[id];
@@ -447,14 +449,35 @@ export function buyMarque() {
   emit();
 }
 
-/** At the home capital, an envoy can carry gifts to any court. */
-export function canSendEnvoy(pid: string) { const p = PORT[pid]; return !!p.capital && p.nation === G.nation; }
-export function donate(n: number, nation: NationId) {
-  if (n > G.gold) return;
-  G.gold -= n;
-  G.relations[nation] = clamp(G.relations[nation] + n / 400, -100, 100);
+// ---------------- Diplomacy ----------------
+/** A gift to a foreign governor: anyone with money can make one, at that nation's own port. */
+export const GIFT = { cost: 2000, gain: 5 };
+/** A royal envoy: asked of the king at the home capital, which takes a seat at court (baron or above). */
+export const ENVOY = { cost: 5000, gain: 15, rank: 2 };
+export function isRoyalCourt(pid: string) { const p = PORT[pid]; return !!p.capital && p.nation === G.nation; }
+export function canAskEnvoy() { return G.rank >= ENVOY.rank; }
+
+/** What a level of relations means, for the player. */
+export function relationMeaning(v: number) {
+  if (v <= -40) return '항구에 들어갈 수 없고, 해군이 보이는 대로 공격한다';
+  if (v <= -30) return '해군이 적으로 여겨 공격해 온다';
+  if (v < 0) return '서먹하다. −30 아래로 떨어지면 해군이 공격한다';
+  if (v < 50) return '무난하다. 50 이상이면 그 나라 항구에서 값을 잘 쳐준다';
+  return '우호국. 그 나라 항구에서 매입 4% 싸게, 매각 4% 비싸게 거래한다';
+}
+
+function improve(nation: NationId, cost: number, gain: number, what: string) {
+  if (cost > G.gold) { toast('자금이 부족합니다.', 'bad'); return; }
+  const before = Math.round(G.relations[nation]);
+  G.gold -= cost;
+  G.relations[nation] = clamp(G.relations[nation] + gain, -100, 100);
+  const after = Math.round(G.relations[nation]);
+  toast(`${NATIONS[nation].short}와의 관계 ${before} → ${after}`, 'good', 3200);
+  log(`${what}: ${NATIONS[nation].short}와의 관계가 ${before}에서 ${after}로 좋아졌다. (${cost.toLocaleString()} 두카트)`, 'story');
   emit();
 }
+export function giftGovernor(nation: NationId) { improve(nation, GIFT.cost, GIFT.gain, '총독에게 선물'); }
+export function royalEnvoy(nation: NationId) { if (canAskEnvoy()) improve(nation, ENVOY.cost, ENVOY.gain, '국왕의 사절'); }
 
 // ---------------- Monthly upkeep ----------------
 export function monthlyCheck() {

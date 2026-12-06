@@ -7,7 +7,7 @@ import { Icon } from '../kit/Icon';
 import { fmt } from '../../game/rules';
 import { claim, cloudOn, useCloud } from '../../game/cloud';
 import { CaptainForm, statusText } from '../cloud/Captain';
-import { needsTap, setMusic, setScene, useMusic } from '../../audio';
+import { needsTap, setMusic, setScene, start as startMusic, useMusic } from '../../audio';
 
 export function goFullscreen() {
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -102,7 +102,7 @@ export function Title() {
           </div>
         )}
       </div>
-      {gate && <button class="fill title-gate-hit" aria-label="시작" onClick={() => setTapped(true)} />}
+      {gate && <button class="fill title-gate-hit" aria-label="시작" onClick={() => { startMusic(); setTapped(true); }} />}
       <button class="title-sound icon-btn" onClick={() => setMusic(!music)} aria-label={music ? '음악 끄기' : '음악 켜기'}>
         <Icon name={music ? 'sound' : 'mute'} />
       </button>

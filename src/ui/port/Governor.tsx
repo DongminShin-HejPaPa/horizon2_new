@@ -1,12 +1,33 @@
 import { useState } from 'preact/hooks';
-import { useGame, openModal } from '../../game/store';
+import { useGame, openModal, G } from '../../game/store';
+import type { ConfirmData } from '../modals/Modals';
 import { PORT } from '../../game/data/ports';
 import { NATIONS, NATION_IDS, TITLES } from '../../game/data/world';
-import { buyMarque, canSendEnvoy, donate, invest, promote, reportAll, unreported } from '../../game/game';
+import { buyMarque, invest, promote, reportAll, unreported, GIFT, ENVOY, isRoyalCourt, canAskEnvoy, relationMeaning, giftGovernor, royalEnvoy } from '../../game/game';
 import { nextRank } from '../../game/systems/progress';
 import { fmt, isFriendlyPort, nationShare, portEco, totalFame } from '../../game/rules';
 import { Icon } from '../kit/Icon';
 import type { NationId } from '../../game/types';
+
+function askImprove(n: NationId, kind: 'gift' | 'envoy') {
+  const cfg = kind === 'gift' ? GIFT : ENVOY;
+  const now = Math.round(G.relations[n]);
+  const next = Math.min(100, now + cfg.gain);
+  const data: ConfirmData = {
+    sub: kind === 'gift' ? 'Donum' : 'Legatio',
+    title: kind === 'gift' ? `${NATIONS[n].short} 총독에게 선물` : `${NATIONS[n].name}에 사절 파견`,
+    lines: [
+      ['비용', `${fmt(cfg.cost)} 두카트`],
+      ['관계', `${now} → ${next}`],
+      ['지금', relationMeaning(now)],
+      ['그 뒤', relationMeaning(next)],
+    ],
+    note: '관계가 −30 아래면 그 나라 해군이 공격해 오고, −40 이하면 항구에 들어갈 수 없다. 50 이상이면 그 나라 항구에서 우리 항구처럼 값을 잘 쳐준다. 틀어진 관계는 달마다 조금씩 저절로 풀린다.',
+    ok: kind === 'gift' ? '선물을 바친다' : '사절을 보낸다',
+    onOk: () => (kind === 'gift' ? giftGovernor(n) : royalEnvoy(n)),
+  };
+  openModal('confirm', data);
+}
 
 export function Governor({ pid }: { pid: string }) {
   const g = useGame();
@@ -72,20 +93,26 @@ export function Governor({ pid }: { pid: string }) {
           )}
           {p.nation && p.nation !== g.nation && (
             <>
-              <div class="h-sec" style="margin-top:.4rem">외교</div>
-              <p class="tiny muted serif" style="margin:0 0 .5rem">헌금으로 {NATIONS[p.nation].short}와의 관계를 개선한다. 관계가 −40 이하이면 그 나라 항구에 들어갈 수 없다.</p>
-              <button class="btn ghost sm" disabled={g.gold < 2000} onClick={() => donate(2000, p.nation as NationId)}>헌금 2,000</button>
+              <div class="h-sec" style="margin-top:.4rem">총독에게 선물</div>
+              <p class="tiny muted serif" style="margin:0 0 .5rem">상인도 할 수 있는 외교다. 총독에게 선물을 바쳐 {NATIONS[p.nation].short}의 노여움을 달랜다. 관계 +{GIFT.gain}.</p>
+              <button class="btn ghost sm" disabled={g.gold < GIFT.cost} onClick={() => askImprove(p.nation as NationId, 'gift')}>선물 {fmt(GIFT.cost)}</button>
             </>
           )}
-          {canSendEnvoy(pid) && NATION_IDS.some((n) => n !== g.nation && g.relations[n] < 0) && (
+          {isRoyalCourt(pid) && (
             <>
-              <div class="h-sec" style="margin-top:.9rem">외교 사절</div>
-              <p class="tiny muted serif" style="margin:0 0 .5rem">사이가 틀어진 나라에 선물을 들려 사절을 보낸다. 적대한 나라도 달마다 조금씩 노여움을 푼다.</p>
-              <div class="flex gap-s" style="flex-wrap:wrap">
-                {NATION_IDS.filter((n) => n !== g.nation && g.relations[n] < 0).map((n) => (
-                  <button key={n} class="btn ghost sm" disabled={g.gold < 2000} onClick={() => donate(2000, n)}>{NATIONS[n].short} · 2,000</button>
-                ))}
-              </div>
+              <div class="h-sec" style="margin-top:.9rem">사절 파견 청원</div>
+              {canAskEnvoy() ? (
+                <>
+                  <p class="tiny muted serif" style="margin:0 0 .5rem">궁정에 자리를 얻은 귀족은 국왕께 다른 나라로 사절을 보내 달라 청할 수 있다. 선물과 경비 {fmt(ENVOY.cost)}, 관계 +{ENVOY.gain}.</p>
+                  <div class="flex gap-s" style="flex-wrap:wrap">
+                    {NATION_IDS.filter((n) => n !== g.nation && g.relations[n] < 100).map((n) => (
+                      <button key={n} class="btn ghost sm" disabled={g.gold < ENVOY.cost} onClick={() => askImprove(n, 'envoy')}>{NATIONS[n].short} <span class="num tiny">{Math.round(g.relations[n])}</span></button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p class="tiny muted serif" style="margin:0">사절은 국왕이 보낸다. {TITLES[ENVOY.rank].name} 이상의 작위로 궁정에 자리를 얻어야 청할 수 있다. 그 전에는 각 나라 항구의 총독에게 직접 선물을 바치자.</p>
+              )}
             </>
           )}
           <div class="h-sec" style="margin-top:.9rem">각국과의 관계</div>

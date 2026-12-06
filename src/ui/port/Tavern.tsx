@@ -5,7 +5,7 @@ import { STAT_NAMES } from '../../game/data/people';
 import { CREW_COST, departMin, expedition, expeditionCost, hireCrew, hireOfficer, officersHere, restAtInn, rumor, treatCrew, volunteers } from '../../game/game';
 import { crewMax, crewMin, fmt, totalFame } from '../../game/rules';
 import { Icon } from '../kit/Icon';
-import { Monogram } from '../kit/Crest';
+import { Portrait } from '../kit/Portrait';
 import { Stepper } from '../kit/Modal';
 import type { StatKey } from '../../game/types';
 
@@ -76,7 +76,7 @@ export function Tavern({ pid }: { pid: string }) {
         const locked = fame < o.fame;
         return (
           <div class="card-row" key={o.id}>
-            <Monogram name={o.name} size={44} />
+            <Portrait who={o.name} size={48} />
             <div class="grow">
               <div><b class="serif">{o.name}</b> <span class="fell muted small">{o.latin}</span></div>
               <div class="tiny muted serif">{o.bio}</div>

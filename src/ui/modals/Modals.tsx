@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { Fragment } from 'preact';
 import { setScene } from '../../audio';
 import { useUI, closeModal, G, setUI, toast, openModal, emit } from '../../game/store';
 import { Modal } from '../kit/Modal';
@@ -24,6 +25,8 @@ import { save } from '../../game/save';
 import { jo } from '../../game/josa';
 import { ConflictModal } from '../cloud/Captain';
 import { stopAuto } from '../../game/systems/traderoute';
+import { CheatModal } from '../cheat/Cheat';
+import { Portrait, hasPortrait } from '../kit/Portrait';
 
 export function Modals() {
   const ui = useUI();
@@ -42,6 +45,8 @@ export function Modals() {
     case 'wreck': return <WreckModal />;
     case 'battle-result': return <BattleResult r={m.data as BattleSummary} />;
     case 'ending': return <EndingModal />;
+    case 'ledger': return <CheatModal />;
+    case 'confirm': return <ConfirmModal {...(m.data as ConfirmData)} />;
     case 'cloud-conflict': return <ConflictModal {...(m.data as { cloudRaw: string; rev: number })} />;
     default: return null;
   }
@@ -207,7 +212,7 @@ function SceneModal({ s }: { s: Scene }) {
         <div class="scene-body">
           {line.who ? (
             <div class="flex gap" style="align-items:flex-start">
-              {seal(line.who) ? <Crest hero={seal(line.who)!} size={54} /> : <Monogram name={line.who} size={50} />}
+              {hasPortrait(line.who) ? <Portrait who={line.who} size={60} /> : seal(line.who) ? <Crest hero={seal(line.who)!} size={54} /> : <Monogram name={line.who} size={50} />}
               <div class="f1">
                 <div class="scene-who serif">{line.who}</div>
                 <p class="serif scene-text" key={i}>{line.text}</p>
@@ -320,3 +325,19 @@ function EndingModal() {
 }
 
 export { enterPort };
+
+// ---------------------------------------------------------------
+export interface ConfirmData { sub?: string; title: string; lines: [string, string][]; note?: string; ok: string; onOk: () => void }
+/** A question before spending: what it is, what changes, what it is good for. */
+function ConfirmModal({ sub, title, lines, note, ok, onOk }: ConfirmData) {
+  return (
+    <Modal sub={sub} title={title} onClose={closeModal}
+      foot={<>
+        <button class="btn ghost" onClick={closeModal}>그만두기</button>
+        <button class="btn red" onClick={() => { closeModal(); onOk(); }}>{ok}</button>
+      </>}>
+      <dl class="kv">{lines.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>
+      {note && <p class="small serif muted" style="margin:.7rem 0 0;line-height:1.6">{note}</p>}
+    </Modal>
+  );
+}

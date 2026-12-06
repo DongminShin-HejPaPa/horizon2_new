@@ -97,6 +97,7 @@ export function nationShare(pid: string, g: GameState = G) {
 export function isFriendlyPort(pid: string, g: GameState = G) {
   const p = PORT[pid];
   if (p.nation === g.nation) return true;
+  if (p.nation && g.relations[p.nation] >= 50) return true; // a friendly nation treats you as its own
   if (!p.nation && nationShare(pid, g) > 0.5 && (g.ports[pid]?.inf?.[g.nation] ?? 0) >= 3000) return true;
   return false;
 }

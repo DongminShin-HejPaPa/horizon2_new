@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { useGame, useUI, setUI, toast } from '../../game/store';
+import { useGame, useUI, setUI, toast, openModal } from '../../game/store';
 import { HERO, OFFICER, ROLE_NAMES, ROLE_HINT, STAT_NAMES, STAT_HINT, ITEM } from '../../game/data/people';
 import { SHIP, CANNON } from '../../game/data/ships';
 import { GOOD } from '../../game/data/goods';
@@ -12,10 +12,12 @@ import { duty, fmt, levelOf, xpFor, totalFame, crewMax, crewMin, usedCap, fleetC
 import { chartedRatio } from '../../game/systems/fog';
 import { save, wipe } from '../../game/save';
 import { Icon } from '../kit/Icon';
-import { Crest, Monogram } from '../kit/Crest';
+import { Crest } from '../kit/Crest';
 import { QuestCard } from '../port/Guild';
 import { RoutePanel } from './RoutePanel';
 import { CloudCard } from '../cloud/Captain';
+import { Portrait } from '../kit/Portrait';
+import { sealTapped } from '../cheat/Cheat';
 import { setMusic, useMusic } from '../../audio';
 import { goFullscreen } from '../screens/Title';
 import type { Role, StatKey } from '../../game/types';
@@ -67,7 +69,7 @@ function Captain() {
   return (
     <div class="cap-grid">
       <section class="cap-id">
-        <Crest hero={g.hero} size={108} motto={h.motto} />
+        <div class="cap-seal" onClick={() => sealTapped(() => openModal('ledger'))}><Crest hero={g.hero} size={108} motto={h.motto} /></div>
         <div class="h-title" style="margin-top:.4rem">{h.name}</div>
         <div class="fell muted">{h.latin}</div>
         <div class="flex gap-s" style="justify-content:center;margin-top:.4rem;flex-wrap:wrap">
@@ -136,7 +138,7 @@ function Fleet() {
           const d = OFFICER[o.id];
           return (
             <div class="card-row" key={o.id} style="flex-wrap:wrap">
-              <Monogram name={d.name} size={38} />
+              <Portrait who={d.name} size={40} />
               <div class="grow">
                 <b class="serif">{d.name}</b>
                 <div class="tiny muted num">통솔 {d.stats.lead} · 항해 {d.stats.sea} · 교섭 {d.stats.trade} · 학식 {d.stats.know} · 무용 {d.stats.valor} · 포술 {d.stats.gun}</div>

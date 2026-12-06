@@ -14,6 +14,8 @@ export interface Profile {
   rev: number; // server revision this device last matched
   dirty: boolean; // local save changed since then
   sent: number; // hash of the last save text handed to the server
+  /** Hashes of saves this device itself sent or took in: a cloud copy matching one is ours, not another device's. */
+  mine?: number[];
   syncedAt: number;
 }
 export type CloudStatus = 'idle' | 'saving' | 'ok' | 'error' | 'conflict';
@@ -24,6 +26,13 @@ let profile: Profile | null = (() => {
 let status: CloudStatus = 'idle';
 const subs = new Set<() => void>();
 function changed() { subs.forEach((f) => f()); }
+function remember(h: number) {
+  if (!profile || !h) return;
+  const m = (profile.mine ??= []);
+  if (!m.includes(h)) { m.push(h); if (m.length > 40) m.splice(0, m.length - 40); }
+}
+const isMine = (h: number) => !!profile && (h === profile.sent || !!profile.mine?.includes(h));
+
 function persist() {
   try { if (profile) localStorage.setItem(PKEY, JSON.stringify(profile)); else localStorage.removeItem(PKEY); } catch { /* private mode */ }
   changed();
@@ -132,7 +141,7 @@ export async function claim(name: string): Promise<Outcome> {
     try { raw = await unpack(r.data); } catch { return 'unreadable'; }
     if (!summarize(raw)) return 'unreadable'; // never overwrite this device's save with something it cannot read
     writeRaw(raw);
-    profile = { name: n, rev: r.rev ?? 0, dirty: false, sent: hash(raw), syncedAt: Date.now() };
+    profile = { name: n, rev: r.rev ?? 0, dirty: false, sent: hash(raw), mine: [hash(raw)], syncedAt: Date.now() };
     persist();
     return 'ok';
   } catch { return 'error'; }
@@ -174,7 +183,7 @@ export async function push(manual = false, force = false): Promise<boolean> {
       const r = await call({ op: 'save', name: profile!.name, data: await pack(raw), base: profile!.rev, force });
       if (r.ok) {
         profile!.rev = r.rev ?? profile!.rev + 1;
-        profile!.sent = h;
+        profile!.sent = h; remember(h);
         profile!.dirty = hash(readRaw() ?? '') !== h;
         profile!.syncedAt = Date.now();
         persist();
@@ -192,8 +201,9 @@ export async function push(manual = false, force = false): Promise<boolean> {
           if (manual) toast('클라우드에 저장했다.', 'good');
           return true;
         }
-        if (hash(cloudRaw) === profile!.sent) {
-          // the server holds our earlier beacon and we have moved on since: catch up and send again
+        if (isMine(hash(cloudRaw))) {
+          // the server holds one of this device's own earlier saves (an exit save whose answer we never
+          // saw): this device is simply ahead, so catch up and send again; no question to ask
           profile!.rev = r.rev ?? profile!.rev; persist();
           again = true;
           return true;
@@ -231,7 +241,7 @@ function flushOnHide() {
   const body = JSON.stringify({ v: 1, op: 'save', name: profile.name, data: 'j1:' + raw, base: profile.rev });
   if (navigator.sendBeacon(CLOUD_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }))) {
     beaconed = h;
-    profile.sent = h;
+    profile.sent = h; remember(h);
     persist();
   }
 }
@@ -251,7 +261,7 @@ export async function startupSync(): Promise<void> {
     if (!r.data || rev === profile.rev) { setStatus('ok'); if (profile.dirty) void push(); return; }
     const cloudRaw = await unpack(r.data);
     const local = readRaw();
-    if (hash(cloudRaw) === profile.sent || (local && hash(cloudRaw) === hash(local))) {
+    if (isMine(hash(cloudRaw)) || (local && hash(cloudRaw) === hash(local))) {
       profile.rev = rev;
       profile.dirty = !!local && hash(local) !== hash(cloudRaw);
       persist(); setStatus('ok');
@@ -260,7 +270,7 @@ export async function startupSync(): Promise<void> {
     }
     if (!local || !profile.dirty) {
       writeRaw(cloudRaw);
-      profile.rev = rev; profile.sent = hash(cloudRaw); profile.dirty = false; profile.syncedAt = Date.now();
+      profile.rev = rev; profile.sent = hash(cloudRaw); remember(profile.sent); profile.dirty = false; profile.syncedAt = Date.now();
       persist(); setStatus('ok');
       if (local) toast('다른 기기에서 이어 간 항해를 불러왔다.', 'good');
       return;
@@ -275,7 +285,7 @@ export async function resolveConflict(keep: 'local' | 'cloud', cloudRaw: string,
   if (!profile) return;
   if (keep === 'cloud') {
     writeRaw(cloudRaw);
-    profile.rev = rev; profile.sent = hash(cloudRaw); profile.dirty = false; profile.syncedAt = Date.now();
+    profile.rev = rev; profile.sent = hash(cloudRaw); remember(profile.sent); profile.dirty = false; profile.syncedAt = Date.now();
     persist(); setStatus('ok');
   } else {
     profile.dirty = true; persist();
