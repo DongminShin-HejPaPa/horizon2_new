@@ -2,7 +2,7 @@
 // Changes apply at once; nothing about the save format changes.
 import { useState } from 'preact/hooks';
 import { useGame, emit, closeModal, setUI, toast } from '../../game/store';
-import { NATIONS, NATION_IDS, TITLES } from '../../game/data/world';
+import { NATIONS, NATION_IDS, TITLES, titleName } from '../../game/data/world';
 import { STAT_NAMES } from '../../game/data/people';
 import { PORT, PORTS } from '../../game/data/ports';
 import { SHIP } from '../../game/data/ships';
@@ -84,7 +84,7 @@ export function CheatModal() {
           ))}
           <div class="h-sec" style="margin-top:.5rem">작위</div>
           <div class="seg" style="flex-wrap:wrap">
-            {TITLES.map((t, i) => <button key={t.name} class={g.rank === i ? 'on' : ''} onClick={() => { g.rank = i; touch(); }}>{t.name}</button>)}
+            {TITLES.map((t, i) => <button key={t.name} class={g.rank === i ? 'on' : ''} onClick={() => { g.rank = i; touch(); }}>{titleName(i, g.nation)}</button>)}
           </div>
           <div style="margin-top:.5rem"><Num label="사기" value={Math.round(g.morale)} min={0} max={100} step={10} onChange={(v) => { g.morale = v; touch(); }} /></div>
         </div>

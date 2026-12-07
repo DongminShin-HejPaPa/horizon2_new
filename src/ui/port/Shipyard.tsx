@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useGame, openModal } from '../../game/store';
 import { SHIP, CANNONS, CANNON } from '../../game/data/ships';
 import { buyShip, refitGuns, refitQuote, repairAll, repairCost, sellShip, setFlagship, shipValue, yardStock } from '../../game/game';
-import { fmt, freeCap, maxShips, titleOf } from '../../game/rules';
+import { court, fmt, freeCap, maxShips, titleOf } from '../../game/rules';
 import { Icon } from '../kit/Icon';
 import type { Ship } from '../../game/types';
 
@@ -40,7 +40,7 @@ export function Shipyard({ pid }: { pid: string }) {
             </div>
           </div>
         )) : <div class="empty serif muted">이 항구의 조선소는 수리만 맡는다.</div>)}
-        {tab === 'buy' && g.fleet.length >= maxShips() && <p class="tiny muted">현재 작위({titleOf().name})로는 {maxShips()}척까지 거느릴 수 있다. 명성을 쌓아 왕궁에서 작위를 받자.</p>}
+        {tab === 'buy' && g.fleet.length >= maxShips() && <p class="tiny muted">지금의 {court().rank}({titleOf().name})로 거느릴 수 있는 배는 {maxShips()}척까지다. 명성을 쌓아 본국 {court().palace}에서 더 높은 {court().rank}를 받자.</p>}
       </div>
     </div>
   );

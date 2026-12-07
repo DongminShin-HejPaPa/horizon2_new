@@ -78,6 +78,24 @@ export const TITLES = [
   { name: '공작', fame: 28000, ships: 5, stipend: 4000 },
 ];
 
+/** Who rules at home: a crown confers titles at its palace; the Venetian Republic elects to offices at the Doge's palace. */
+export interface Court { palace: string; palaceLatin: string; ruler: string; rank: string; titles?: string[]; grant: (t: string) => string; envoy: string; marque: string }
+const CROWN: Court = {
+  palace: '왕궁', palaceLatin: 'Regia', ruler: '국왕', rank: '작위',
+  grant: (t) => `국왕께서 그대의 공을 치하하여 ${t}의 작위를 내리셨다.`, envoy: '국왕의 사절', marque: '왕실',
+};
+export const COURTS: Record<NationId, Court> = {
+  POR: CROWN, ESP: CROWN, ENG: CROWN, FRA: CROWN,
+  VEN: {
+    palace: '총독궁', palaceLatin: 'Palatium Ducale', ruler: '도제', rank: '지위',
+    titles: ['시민', '산 마르코 기사', '대평의회 의원', '40인회 의원', '원로원 의원', '십인 위원', '산 마르코 행정관'],
+    grant: (t) => `도제와 대평의회가 그대의 공을 기려 ${t}의 자리를 주었다.`, envoy: '공화국의 사절', marque: '공화국',
+  },
+  OTT: { ...CROWN, palace: '궁정', palaceLatin: 'Saray', ruler: '술탄' },
+  HAN: { ...CROWN, palace: '시청', palaceLatin: 'Curia', ruler: '시 참사회' },
+};
+export function titleName(rank: number, nation: NationId) { return COURTS[nation].titles?.[rank] ?? TITLES[rank].name; }
+
 export const START_DAY = 0; // 1522-01-01
 const MONTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 export function dateOf(day: number) {

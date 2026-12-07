@@ -8,7 +8,7 @@ import { Crest, Monogram } from '../kit/Crest';
 import { PORT } from '../../game/data/ports';
 import { DISCOVERY } from '../../game/data/discoveries';
 import { SHIP } from '../../game/data/ships';
-import { NATIONS, TITLES } from '../../game/data/world';
+import { NATIONS, TITLES, COURTS, titleName } from '../../game/data/world';
 import { HERO } from '../../game/data/people';
 import { GOOD } from '../../game/data/goods';
 import type { SeaEvent } from '../../game/systems/events';
@@ -186,7 +186,7 @@ function DiscoveryModal({ id }: { id: string }) {
         <svg viewBox="0 0 60 60" width="64" height="64" class="disc-star"><path d="M30 4l6.5 17.5L55 23l-14.5 11.5L45 53 30 42.5 15 53l4.5-18.5L5 23l18.5-1.5z" fill="none" stroke="#a88438" stroke-width="2" /><circle cx="30" cy="30" r="5" fill="#8e2c1f" /></svg>
         <p class="serif event-text f1">{d.desc}</p>
       </div>
-      <p class="small muted">자국 항구의 총독부나 왕궁에 보고하면 {fmt(d.reward)} 두카트와 명성을 받는다.</p>
+      <p class="small muted">본국 항구의 총독부나 궁정에 보고하면 {fmt(d.reward)} 두카트와 명성을 받는다.</p>
     </Modal>
   );
 }
@@ -228,11 +228,13 @@ function SceneModal({ s }: { s: Scene }) {
 
 function TitleModal({ rank }: { rank: number }) {
   const t = TITLES[rank];
+  const c = COURTS[G.nation];
+  const name = titleName(rank, G.nation);
   return (
-    <Modal sub="Dignitas" title={`${t.name} 작위 수여`} foot={<button class="btn" onClick={closeModal}>감사히 받들겠습니다</button>}>
+    <Modal sub="Dignitas" title={`${name} ${c.rank} 수여`} foot={<button class="btn" onClick={closeModal}>감사히 받들겠습니다</button>}>
       <div class="center" style="flex-direction:column;gap:.6rem;padding:.4rem 0">
         <Crest hero={G.hero} size={84} motto={HERO[G.hero].motto} />
-        <p class="serif" style="text-align:center;margin:0">국왕께서 그대의 공을 치하하여 <b>{t.name}</b>의 작위를 내리셨다.<br />이제 함대를 <b>{t.ships}척</b>까지 거느릴 수 있으며, 매달 <b>{fmt(t.stipend)}</b> 두카트의 봉록을 받는다.</p>
+        <p class="serif" style="text-align:center;margin:0">{c.grant(name)}<br />이제 함대를 <b>{t.ships}척</b>까지 거느릴 수 있으며, 매달 <b>{fmt(t.stipend)}</b> 두카트의 봉록을 받는다.</p>
       </div>
     </Modal>
   );
@@ -311,7 +313,7 @@ function EndingModal() {
         <Crest hero={g.hero} size={110} motto={h.motto} />
         <dl class="kv f1">
           <dt>항해 종료일</dt><dd>{fmtDate(g.day)}</dd>
-          <dt>작위</dt><dd>{TITLES[g.rank].name}</dd>
+          <dt>{COURTS[g.nation].rank}</dt><dd>{titleName(g.rank, g.nation)}</dd>
           <dt>총자산</dt><dd class="num">{fmt(g.gold + g.deposit - g.loan)}</dd>
           <dt>교역 이익</dt><dd class="num">{fmt(g.tally.profit)}</dd>
           <dt>발견물</dt><dd class="num">{Object.keys(g.found).length}건</dd>

@@ -3,7 +3,7 @@ import { G } from './store';
 import type { GameState, Role, Ship, StatKey } from './types';
 import { SHIP, CANNON } from './data/ships';
 import { OFFICER, ROLE_STAT } from './data/people';
-import { TITLES, REGION_DIST } from './data/world';
+import { TITLES, REGION_DIST, COURTS, titleName } from './data/world';
 import { PORT, PORTS } from './data/ports';
 import { distKm, wrapLon } from '../map/geo';
 
@@ -49,7 +49,9 @@ export function duty(stat: StatKey, g: GameState = G) {
 }
 
 export function totalFame(g: GameState = G) { return g.fame.trade + g.fame.explore + g.fame.battle; }
-export function titleOf(g: GameState = G) { return TITLES[g.rank]; }
+export function titleOf(g: GameState = G) { return { ...TITLES[g.rank], name: titleName(g.rank, g.nation) }; }
+/** The captain's own court: palace, ruler and the word for rank. */
+export function court(g: GameState = G) { return COURTS[g.nation]; }
 export function maxShips(g: GameState = G) { return TITLES[g.rank].ships; }
 
 export function levelOf(xp: number) { return Math.floor(Math.sqrt(xp / 60)) + 1; }

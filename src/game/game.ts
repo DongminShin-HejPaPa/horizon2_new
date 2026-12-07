@@ -4,9 +4,9 @@ import type { GameState, HeroId, NationId, Role, Ship } from './types';
 import { HERO, OFFICER, ITEM, CHART_AREAS } from './data/people';
 import { SHIP, CANNON, SHIP_NAMES } from './data/ships';
 import { PORT, PORTS } from './data/ports';
-import { NATIONS, NATION_IDS, TITLES, dayFromDate } from './data/world';
+import { NATIONS, NATION_IDS, TITLES, dayFromDate, titleName } from './data/world';
 import { DISCOVERY } from './data/discoveries';
-import { clamp, crewMax, fleetCap, freeCap, maxShips, pick, portEco, usedCap, DAILY_RATION, shipName } from './rules';
+import { clamp, court, crewMax, fleetCap, freeCap, maxShips, pick, portEco, usedCap, DAILY_RATION, shipName } from './rules';
 import { reveal, revealRect, resetFog } from './systems/fog';
 import { addFame, addXp, log, nextRank } from './systems/progress';
 import { WATER_PRICE, FOOD_PRICE } from './systems/economy';
@@ -25,7 +25,8 @@ export function newGame(hero: HeroId) {
   const h = HERO[hero];
   const relations = Object.fromEntries(NATION_IDS.map((n) => [n, 10])) as Record<NationId, number>;
   relations[h.nation] = 60;
-  if (h.nation !== 'OTT') relations.OTT = -15;
+  // the Porte is wary of Christian fleets; Venice keeps an uneasy peace with it for the Levant trade
+  if (h.nation !== 'OTT') relations.OTT = h.nation === 'VEN' ? 5 : -15;
   if (h.nation === 'OTT') NATION_IDS.forEach((n) => { if (n !== 'OTT') relations[n] = -10; });
   const p = PORT[h.port];
   const g: GameState = {
@@ -43,6 +44,8 @@ export function newGame(hero: HeroId) {
   g.fleet.push(makeShip(h.ship.type, h.ship.name, h.ship.guns, h.ship.cannon));
   if (hero === 'elena') { g.flags.debt = 20000; g.flags.debtDue = dayFromDate(1524, 12, 31); }
   if (hero === 'rafael') g.flags.marque = 1;
+  // the margins of Graves's unfinished chart: the first places to look
+  if (hero === 'thomas') g.hints.push('geysir', 'causeway', 'teide', 'setecidades');
   const t0 = SHIP[h.ship.type];
   g.water = Math.round(h.crew * DAILY_RATION * 20);
   g.food = Math.round(h.crew * DAILY_RATION * 20);
@@ -244,7 +247,7 @@ export function shipValue(s: Ship) {
 }
 export function buyShip(type: string, name?: string) {
   const t = SHIP[type];
-  if (G.fleet.length >= maxShips()) { toast(`현재 작위로는 ${maxShips()}척까지 거느릴 수 있습니다.`, 'bad'); return false; }
+  if (G.fleet.length >= maxShips()) { toast(`지금 ${jo(court().rank, '으로')}는 ${maxShips()}척까지 거느릴 수 있습니다.`, 'bad'); return false; }
   if (t.price > G.gold) { toast('자금이 부족합니다.', 'bad'); return false; }
   G.gold -= t.price;
   const used = new Set(G.fleet.map((s) => s.name));
@@ -432,7 +435,7 @@ export function promote() {
   const nr = nextRank();
   if (nr < 0) return false;
   G.rank = nr;
-  log(`${TITLES[nr].name} 작위를 받았다.`, 'story');
+  log(`${titleName(nr, G.nation)} ${jo(court().rank, '을')} 받았다.`, 'story');
   openModal('title', { rank: nr });
   emit();
   return true;
@@ -444,7 +447,7 @@ export function buyMarque() {
   if (G.gold < cost) { toast('자금이 부족합니다.', 'bad'); return; }
   G.gold -= cost;
   G.flags.marque = 1;
-  log('왕실로부터 사략 허가장을 받았다.', 'story');
+  log(`${jo(court().marque, '으로')}부터 사략 허가장을 받았다.`, 'story');
   toast('사략 허가장을 받았다.', 'good');
   emit();
 }
@@ -477,7 +480,7 @@ function improve(nation: NationId, cost: number, gain: number, what: string) {
   emit();
 }
 export function giftGovernor(nation: NationId) { improve(nation, GIFT.cost, GIFT.gain, '총독에게 선물'); }
-export function royalEnvoy(nation: NationId) { if (canAskEnvoy()) improve(nation, ENVOY.cost, ENVOY.gain, '국왕의 사절'); }
+export function royalEnvoy(nation: NationId) { if (canAskEnvoy()) improve(nation, ENVOY.cost, ENVOY.gain, court().envoy); }
 
 // ---------------- Monthly upkeep ----------------
 export function monthlyCheck() {
@@ -491,7 +494,7 @@ export function monthlyCheck() {
       if (G.gold >= wages) G.gold -= wages;
       else { G.gold = 0; G.morale = clamp(G.morale - 10, 0, 100); toast('항해사 급료를 다 치르지 못했다.', 'bad'); }
     }
-    const stipend = TITLES[G.rank].stipend;
+    const stipend = TITLES[G.rank].stipend + (G.flags.patron && !G.ended ? Number(G.flags.patron) : 0);
     if (stipend) G.gold += stipend;
     if (G.deposit > 0) G.deposit = Math.round(G.deposit * 1.005);
     if (G.loan > 0) {
@@ -566,7 +569,7 @@ export function rumor(pid: string): string {
     '“인도양은 계절풍을 타야 하오. 여름엔 동쪽으로, 겨울엔 서쪽으로.”',
     '“무역풍을 타고 서쪽으로 가고, 돌아올 땐 북쪽 편서풍을 타는 게 요령이지.”',
     '“신선한 음식 없이 두 달을 넘기면 괴혈병이 돌아요. 라임즙이 약이라더군.”',
-    '“작위가 있어야 큰 함대를 거느릴 수 있소. 명성을 쌓고 왕궁에 가 보시오.”',
+    '“작위나 벼슬이 있어야 큰 함대를 거느릴 수 있소. 명성을 쌓고 본국 궁정을 찾아가 보시오.”',
   ]);
 }
 import { GOOD } from './data/goods';

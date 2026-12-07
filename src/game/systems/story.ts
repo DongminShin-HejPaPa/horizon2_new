@@ -6,11 +6,18 @@ import type { GameState, NpcFleet } from '../types';
 import { PORT } from '../data/ports';
 import { addFame, addXp, log } from './progress';
 import { spawnFleet } from './npc';
-import { isFriendlyPort } from '../rules';
+import { isFriendlyPort, maxShips, nearestPort } from '../rules';
+import { makeShip } from '../game';
 import { distKm } from '../../map/geo';
 import { DISCOVERIES } from '../data/discoveries';
 import { seaKm } from '../data/seadist';
 import { revealChart } from '../chart';
+import { SHIP } from '../data/ships';
+import { OFFICER } from '../data/people';
+import { reveal } from './fog';
+
+/** Thomas's monthly patronage from the Crown. */
+export const PATRON = 300;
 
 export interface Line { who: string | null; text: string }
 export interface Scene { title: string; latin: string; lines: Line[]; ending?: boolean }
@@ -32,7 +39,7 @@ interface Step {
 }
 interface Chapter { title: string; steps: Step[] }
 
-export const STORY_VERSION = 2;
+export const STORY_VERSION = 3;
 
 // ------------------------------------------------------------------ helpers
 const num = (k: string) => (G.flags[k] as number) || 0;
@@ -44,16 +51,50 @@ const assets = () => G.gold + G.deposit - G.loan;
 const allied = () => Object.keys(G.ports).filter((pid) => PORT[pid] && !PORT[pid].nation && PORT[pid].kind === 'port' && isFriendlyPort(pid)).length;
 const cargo = (gid: string) => G.cargo[gid]?.qty ?? 0;
 const lonDone = () => Math.abs(num('lonAcc') - num('lonBase'));
+/** A scene that plays once, the first time its moment comes. */
+function beat(key: string, when: boolean, scene: () => Scene) {
+  if (!when || G.flags[`seen_${key}`]) return;
+  G.flags[`seen_${key}`] = 1;
+  play(scene());
+}
+/** The nearest discovery the captain has heard of but not yet found (Thomas's chart notes and rumours), nearest
+ *  by sea from the last port: the Red Sea is not next door to the Mediterranean. Cached: the chart asks every frame. */
+let hintCache: { key: string; id: string | null } = { key: '', id: null };
+function hintT(label: string): Target | null {
+  const from = G.at.port ?? G.lastPort;
+  const key = `${from}|${G.hints.join()}|${Object.keys(G.found).length}`;
+  if (hintCache.key !== key) {
+    let best: string | null = null, bd = Infinity;
+    for (const d of DISCOVERIES) {
+      if (!G.hints.includes(d.id) || G.found[d.id] || d.inland) continue;
+      const near = nearestPort(d.lon, d.lat);
+      const km = seaKm(from, near.port.id) + near.km;
+      if (km < bd) { bd = km; best = d.id; }
+    }
+    hintCache = { key, id: best };
+  }
+  const d = hintCache.id ? DISCOVERIES.find((x) => x.id === hintCache.id) : null;
+  return d ? { lon: d.lon, lat: d.lat, label } : null;
+}
+/** Thomas's finds needed before India, and before the last voyage home. */
+export const FINDS_INDIA = 12, FINDS_ALL = 20;
+/** Elena's last goal: the house's worth, after the story's climax (an epilogue, not a second grind). */
+const ASSETS_GOAL = 200000;
 
-interface FleetSpec { tag: string; kind: 'pirate' | 'boss'; home: [number, number]; level: number; count: number; name: string; captain: string; flagship?: string; boost?: number }
+/** A story fleet is the same in every playthrough: fixed hulls and guns, so the challenge does not swing with luck. */
+interface FleetSpec { tag: string; kind: 'pirate' | 'boss'; home: [number, number]; level: number; name: string; captain: string; flagship?: string; boost?: number; types: string[]; cannon: string }
 
 /** The fleet a step is about, spawned once and put back if it was lost. */
 function storyFleet(s: FleetSpec): NpcFleet | null {
   if (G.flags[`beat_${s.tag}`]) return null;
   const have = G.npc.find((f) => f.story === s.tag);
   if (have) return have;
-  const f = spawnFleet(s.kind, s.home[0], s.home[1], { lon: s.home[0], lat: s.home[1], level: s.level, name: s.name, captain: s.captain, story: s.tag, home: s.home }, s.count);
+  const f = spawnFleet(s.kind, s.home[0], s.home[1], { lon: s.home[0], lat: s.home[1], level: s.level, name: s.name, captain: s.captain, story: s.tag, home: s.home }, s.types.length);
   if (!f) return null;
+  f.ships = s.types.map((type) => {
+    const t = SHIP[type];
+    return { type, hp: t.hp, maxHp: t.hp, crew: Math.round(t.crewMax * 0.85), guns: Math.round(t.guns * 0.9), cannon: s.cannon, name: t.name };
+  });
   if (s.flagship) f.ships[0].name = s.flagship;
   if (s.boost) {
     f.ships[0].crew = Math.round(f.ships[0].crew * (1 + s.boost));
@@ -62,16 +103,28 @@ function storyFleet(s: FleetSpec): NpcFleet | null {
   }
   return f;
 }
+/** The pirates Rafael is after: a bounty from the guild first, else the nearest pirate fleet in sight. */
+function pirateT(): Target | null {
+  const bounty = G.quests.find((q) => q.kind === 'bounty' && q.due !== -1 && q.target?.fleet != null && G.npc.some((f) => f.id === q.target!.fleet));
+  const f = bounty ? G.npc.find((x) => x.id === bounty.target!.fleet)
+    : G.npc.filter((x) => x.kind === 'pirate' && !x.story && distKm(x.lon, x.lat, G.at.lon, G.at.lat) < 700)
+      .sort((a, b) => distKm(a.lon, a.lat, G.at.lon, G.at.lat) - distKm(b.lon, b.lat, G.at.lon, G.at.lat))[0];
+  return f ? { lon: f.lon, lat: f.lat, label: '해적', fleet: f.id } : null;
+}
+/** For balance checks: the story fleet with this tag, freshly made. */
+export function storyFleetFor(tag: string) { const spec = [ADRIATIC, LOPE, BARTEL, CARBONE].find((x) => x.tag === tag); return spec ? storyFleet(spec) : null; }
 const fleetT = (tag: string, label: string): Target | null => {
   const f = G.npc.find((x) => x.story === tag);
   return f ? { lon: f.lon, lat: f.lat, label, fleet: f.id } : null;
 };
 
 // ------------------------------------------------------------------ fleets
-const ADRIATIC: FleetSpec = { tag: 'adriatic', kind: 'pirate', home: [17.2, 42.4], level: 3, count: 1, name: '아드리아의 늑대', captain: '두이모', flagship: '늑대 이빨', boost: 0.2 };
-const LOPE: FleetSpec = { tag: 'lope', kind: 'pirate', home: [-17.2, 26.6], level: 3, count: 2, name: '외눈 로페의 무리', captain: '로페', flagship: '까마귀', boost: 0.2 };
-const BARTEL: FleetSpec = { tag: 'bartel', kind: 'boss', home: [-21.5, 10.5], level: 6, count: 3, name: '검은 돛', captain: '바르텔', flagship: '흑익호', boost: 0.25 };
-const CARBONE: FleetSpec = { tag: 'carbone', kind: 'pirate', home: [7.2, 41.0], level: 3, count: 2, name: '카르보네의 장부선', captain: '장부선 선장 브루노', flagship: '산 조르조' };
+// Strength rises chapter by chapter: the wolves are one ship, Lope two, Carbone's ledger ship a merchantman with
+// an escort, and the Black Sail a galleon with two fast caravels (about what four mid-sized warships can take on).
+const ADRIATIC: FleetSpec = { tag: 'adriatic', kind: 'pirate', home: [17.2, 42.4], level: 3, name: '아드리아의 늑대', captain: '두이모', flagship: '늑대 이빨', boost: 0.2, types: ['redonda'], cannon: 'saker' };
+const LOPE: FleetSpec = { tag: 'lope', kind: 'pirate', home: [-17.2, 26.6], level: 3, name: '외눈 로페의 무리', captain: '로페', flagship: '까마귀', boost: 0.2, types: ['redonda', 'caravel'], cannon: 'saker' };
+const BARTEL: FleetSpec = { tag: 'bartel', kind: 'boss', home: [-21.5, 10.5], level: 5, name: '검은 돛', captain: '바르텔', flagship: '흑익호', boost: 0.1, types: ['galleon', 'redonda', 'caravel'], cannon: 'culverin' };
+const CARBONE: FleetSpec = { tag: 'carbone', kind: 'pirate', home: [7.2, 41.0], level: 3, name: '카르보네의 장부선', captain: '장부선 선장 브루노', flagship: '산 조르조', types: ['nau', 'caravel'], cannon: 'falconet' };
 const WRECK: [number, number] = [-23.4, 12.6];
 
 // ------------------------------------------------------------------ Elena
@@ -93,6 +146,14 @@ const ELENA: Chapter[] = [
           { who: '엘레나', text: '…반드시 갚겠어요. 이자까지 전부. 그리고 이 집 문턱은 다시 넘지 마세요.' },
         ] });
       }
+      beat('offer', debt > 0 && debt <= 10000 && at('venice'), () => ({ title: '제노바에서 온 제안', latin: 'Oblatio', lines: [
+        { who: null, text: '은행을 나서는 길, 금실 망토를 두른 사내가 로레단 저택 앞 계단에 서 있었다. 제노바 카르보네 상회의 당주, 오타비오 카르보네다.' },
+        { who: '카르보네', text: '빚을 절반이나 갚으셨다니 놀랍소. 아버님도 셈이 빠른 분이었지.' },
+        { who: '카르보네', text: '남은 빚은 깨끗이 잊어 드리겠소. 그 대신 로레단 상회의 표식과 리알토의 창고를 우리 상회에 넘기시오. 아가씨는 편히 사시면 되오.' },
+        { who: '엘레나', text: '로레단의 이름은 빚 문서에 딸려 가는 물건이 아니에요. 남은 돈도 기한 안에 갚겠어요.' },
+        { who: '카르보네', text: '생각이 바뀌면 제노바로 사람을 보내시오. 나는 기다리는 데 익숙하니.' },
+        { who: '조반니', text: '아가씨, 빚만 받으면 될 사람이 왜 굳이 상회의 표식을 탐낼까요. 저 사람, 우리가 모르는 무언가를 알고 있습니다.' },
+      ] }));
     },
     done: () => num('debt') <= 0,
     finish: () => { addFame('trade', 150); },
@@ -158,22 +219,37 @@ const ELENA: Chapter[] = [
       goal: () => cargo('clove') > 0 ? '정향을 베네치아로 가져가 팔아라.' : '말라카나 말루쿠 제도에서 정향을 사서, 베네치아에서 50상자를 팔아라. 세상 반대편이니 큰 배로, 희망봉을 돌며 중간 항구에서 물과 식량을 채워라.',
       progress: () => [Math.min(50, num('cloveVenice') - num('cloveBase')), 50],
       target: () => (cargo('clove') > 0 ? portT('venice') : portT('malacca', '정향 시장')),
+      ensure: () => beat('warehouse', !!G.at.port && ['malacca', 'ternate', 'ambon', 'banda'].includes(G.at.port), () => ({ title: '동방의 창고', latin: 'Horreum', lines: [
+        { who: null, text: `${PORT[G.at.port!].name}의 부두. 정향 자루를 흥정하던 엘레나의 눈에 창고 구석에 쌓인 나무 상자들이 들어왔다.` },
+        { who: '조반니', text: '아가씨, 저 상자의 낙인을 보십시오. 닻 위의 별… 로레단 상회의 표식입니다.' },
+        { who: null, text: '상자 안에는 무라노 유리잔이 짚에 싸여 있었다. 3년 전 아버지의 선단이 싣고 떠난 물건이었다.' },
+        { who: '창고지기', text: '몇 해 전 제노바 상인들이 넘긴 물건이오. 카르보네 상회라던가. 바다에서 건진 물건이라며 헐값에 내놓았지.' },
+        { who: '엘레나', text: '바다에서 건졌다고요? 폭풍에 가라앉은 배에서 유리잔이 한 개도 깨지지 않고요?' },
+        { who: '조반니', text: '정향부터 사십시오, 아가씨. 이 상자 하나는 증거로 가져가지요.' },
+      ] })),
       done: () => num('cloveVenice') - num('cloveBase') >= 50,
       finish: () => { addFame('trade', 400); },
       scene: () => ({ title: '정향의 귀환', latin: 'Caryophyllum', lines: [
         { who: null, text: '리알토 시장에 정향 향이 진동한다. 상인들이 로레단의 창고 앞에 줄을 섰다.' },
-        { who: '조반니', text: '아가씨, 제노바에서 손님이 오셨습니다. 카르보네 상회의 당주, 오타비오 카르보네입니다.' },
+        G.flags.seen_offer
+          ? { who: '조반니', text: '아가씨, 그 제노바 사람이 또 왔습니다. 오타비오 카르보네요.' }
+          : { who: '조반니', text: '아가씨, 제노바에서 손님이 오셨습니다. 카르보네 상회의 당주, 오타비오 카르보네입니다.' },
         { who: '카르보네', text: '훌륭하오, 로레단 양. 그 향료 항로, 내게 파시오. 값은 부르는 대로 드리지. 아버님 선단의 보험도 우리 상회가 들어 드렸었소.' },
         { who: '엘레나', text: '아버지 선단의 보험을요? 그런 이야기는 장부 어디에도 없었는데요. 항로는 팔지 않아요.' },
-        { who: '카르보네', text: '…바다는 험하다오. 아버님처럼 되지 않기를 바라오.' },
+        ...(G.flags.seen_warehouse ? [
+          { who: '엘레나', text: '그리고 동방의 창고에서 아버지의 유리잔을 봤어요. 카르보네 상회가 "바다에서 건졌다"며 팔았더군요.' },
+          { who: '카르보네', text: '…바다에서 건진 물건이 어디로 흘러가든 내 알 바 아니오.' },
+        ] : []),
+        { who: '카르보네', text: '바다는 험하다오. 아버님처럼 되지 않기를 바라오.' },
         { who: null, text: '며칠 뒤, 리스본에서 라파엘의 편지가 도착했다.' },
         { who: '라파엘', text: '"바르텔의 부하에게서 들었소. 놈에게 돈을 댄 자는 제노바의 카르보네요. 증거가 될 장부를 실은 배가 제노바를 떠나 알제로 향한다 하오. 사르데냐 서쪽 바다를 지날 것이오."' },
+        { who: '라파엘', text: '"카르보네는 제 이름을 숨기려고 그 배에 해적 깃발을 달았소. 해적선을 붙잡는 데에는 허가장이 필요 없지. 조심하시오, 포를 갖춘 호위선이 붙어 있소."' },
       ] }),
     },
   ] },
   { title: '리알토의 그림자', steps: [
     {
-      goal: () => '사르데냐 서쪽 바다에서 카르보네의 장부선을 붙잡아라. 호위선이 붙어 있으니 포를 갖춘 큰 배를 기함으로 준비하라. (해도의 함대를 눌러 공격)',
+      goal: () => '사르데냐 서쪽 바다에서 해적 깃발을 단 카르보네의 장부선을 붙잡아라. 호위선이 붙어 있으니 포와 선원을 갖춘 배를 기함으로 준비하고, 주점에서 포술장을 구해도 좋다. (해도의 함대를 눌러 공격)',
       target: () => fleetT('carbone', '카르보네의 장부선'),
       enter: () => { storyFleet(CARBONE); },
       ensure: () => { storyFleet(CARBONE); },
@@ -201,8 +277,8 @@ const ELENA: Chapter[] = [
     },
   ] },
   { title: '공화국의 별', steps: [{
-    goal: () => `총자산 30만 두카트를 모으고, 독립 항구 3곳에 투자해 우호항으로 만들어라. 항구마다 3,000두카트면 된다. (우호항 ${allied()}/3)`,
-    progress: () => [Math.max(0, Math.min(300000, assets())), 300000],
+    goal: () => `총자산 20만 두카트를 모으고, 독립 항구 3곳에 투자해 우호항으로 만들어라. 항구마다 3,000두카트면 된다. (우호항 ${allied()}/3)`,
+    progress: () => [Math.max(0, Math.min(ASSETS_GOAL, assets())), ASSETS_GOAL],
     target: () => {
       if (allied() >= 3) return null;
       // the nearest independent port that is not yet a friend of the house
@@ -211,7 +287,7 @@ const ELENA: Chapter[] = [
         .sort((a, b) => seaKm(from, a) - seaKm(from, b))[0];
       return cand ? portT(cand, '투자할 독립 항구') : null;
     },
-    done: () => assets() >= 300000 && allied() >= 3,
+    done: () => assets() >= ASSETS_GOAL && allied() >= 3,
     ending: true,
   }] },
 ];
@@ -221,12 +297,12 @@ const THOMAS: Chapter[] = [
   { title: '미완의 해도', steps: [{
     goal: () => `발견물 5건을 찾아 런던 왕궁에 보고하라.${reported() >= 5 ? ' 런던으로 돌아가라.' : ''}`,
     progress: () => [Math.min(5, reported()), 5],
-    target: () => (finds() >= 5 ? portT('london', '화이트홀') : null),
+    target: () => (finds() >= 5 ? portT('london', '화이트홀') : hintT('스승의 메모')),
     done: () => reported() >= 5 && at('london'),
-    finish: () => { G.gold += 5000; if (!G.items.includes('quadrant')) G.items.push('quadrant'); addFame('explore', 100); },
+    finish: () => { G.gold += 5000; G.flags.patron = PATRON; if (!G.items.includes('quadrant')) G.items.push('quadrant'); addFame('explore', 100); },
     scene: () => ({ title: '왕실의 후원', latin: 'Patronus Regius', lines: [
       { who: null, text: '화이트홀 궁. 국왕 앞에 펼쳐진 해도 위로 새로 그린 해안선이 반짝인다.' },
-      { who: '궁정 대신', text: '폐하께서 기뻐하신다. 5천 두카트와 왕실 천문관의 사분의를 하사하노라.' },
+      { who: '궁정 대신', text: '폐하께서 기뻐하신다. 5천 두카트와 왕실 천문관의 사분의를 하사하노라. 또한 해도가 완성될 때까지 왕실이 다달이 300두카트를 대겠노라.' },
       { who: '하트', text: '이제 말해 줄 때가 됐군. 자네 스승은 3년 전 베네치아 로레단 가의 선단을 타고 리스본을 떠났네. 해도의 서쪽 절반을 품에 안고.' },
       { who: '토머스', text: '그리고 돌아오지 않으셨죠. 그 상가가 아직 베네치아에 있다면, 스승님의 마지막 행적을 알 수 있을 거예요.' },
       { who: '하트', text: '지중해라면 내 눈 감고도 가지. 베네치아로 가세.' },
@@ -260,25 +336,60 @@ const THOMAS: Chapter[] = [
         { who: '라파엘', text: '이 바다에서 무엇을 찾소? …그 돛 조각, 바르텔의 것이오. 내 형도 이 바다에서 놈에게 당했지.' },
         { who: '토머스', text: '스승님의 해도를 그 해적이 가져갔다는 말씀이군요.' },
         { who: '라파엘', text: '놈을 잡으면 해도는 당신에게 돌려주겠소. 소자 가문의 이름을 걸고.' },
-        { who: '토머스', text: '스승님 일지의 마지막 여백에 이렇게 적혀 있어요. "인도의 별 아래에서 다음 장을 펼쳐라." 저는 인도로 가겠습니다.' },
+        { who: '토머스', text: '스승님 일지의 마지막 여백에 이렇게 적혀 있어요. "말린디의 별잡이에게 이 일지를 보여라. 인도의 별 아래에서 다음 장을 펼쳐라."' },
+        { who: '하트', text: '말린디라면 아프리카 동쪽 해안이야. 희망봉을 돌아야 하네. 물통부터 늘리게.' },
       ] }),
     },
   ] },
-  { title: '여백의 메모', steps: [{
-    goal: () => `발견물 15건을 모으고, 인도의 항구(고아·캘리컷·코친 등)에 닻을 내려라.${finds() >= 15 ? ' 인도로 가라.' : ''}`,
-    progress: () => [Math.min(15, finds()), 15],
-    target: () => (finds() >= 15 ? portT('calicut', '인도의 별 아래') : null),
-    done: () => finds() >= 15 && !!G.at.port && PORT[G.at.port].region === 7,
-    finish: () => { addFame('explore', 300); },
-    scene: () => ({ title: '여백의 메모', latin: 'Marginalia', lines: [
-      { who: null, text: '인도의 밤하늘 아래, 토머스는 스승의 일지를 촛불에 비추다 여백에서 레몬즙으로 쓴 숨은 글씨를 발견했다.' },
+  { title: '여백의 메모', steps: [
+    {
+      goal: () => '스승의 일지가 가리킨 말린디로 가서 "별잡이"를 찾아라. 아프리카 남쪽 끝을 돌아 동쪽 해안을 따라 올라가면 된다.',
+      target: () => portT('malindi', '별잡이'),
+      done: () => at('malindi'),
+      finish: () => {
+        addFame('explore', 100);
+        const o = OFFICER.rashid;
+        if (o && !G.officers.some((x) => x.id === 'rashid') && G.officers.length < 6) {
+          // the best star-reader in the Indian Ocean takes the helm; whoever held it moves to first mate if that post is free
+          const nav = G.officers.find((x) => x.role === 'navigator');
+          if (nav) nav.role = G.officers.some((x) => x.role === 'mate') ? null : 'mate';
+          G.officers.push({ id: 'rashid', role: 'navigator', hiredDay: Math.floor(G.day) });
+          log(`항해사 라시드 이븐 마지드가 합류했다.`);
+        }
+      },
+      scene: () => {
+        const joined = G.officers.some((x) => x.id === 'rashid');
+        return { title: '말린디의 별잡이', latin: 'Stellarum Lector', lines: [
+          { who: null, text: '말린디의 부두. 흰 터번을 쓴 노인이 토머스가 내민 일지를 한참 들여다보았다.' },
+          { who: '라시드', text: '이 별 기록법은 우리 할아버지의 책에서 나온 것이오. 별의 높이를 손가락 마디로 재는 법이지. 이 잉글랜드인은 할아버지의 책을 읽었군.' },
+          { who: '토머스', text: '스승님은 대서양에서 돌아오지 못하셨어요. 그런데 왜 인도양의 별을 적어 두셨을까요?' },
+          { who: '라시드', text: '여기 보시오. 남쪽 하늘의 별과 인도 하늘의 별 사이에 숫자가 적혀 있소. 세상의 둘레를 재려 한 거요. 인도의 별 아래에서 이 높이를 다시 재야 답이 나오오.' },
+          joined
+            ? { who: '라시드', text: '계절풍이 곧 바뀌오. 인도까지는 내가 길잡이가 되어 주리다. 품삯은 그 계산의 답이면 충분하오.' }
+            : { who: '라시드', text: '그대 배에는 빈자리가 없군. 자리가 나면 말린디 주점으로 오시오. 그 계산의 답이 궁금하니.' },
+          ...(joined ? [{ who: null, text: '라시드 이븐 마지드가 항해사로 합류했다. 계약금은 받지 않았다.' }] : []),
+        ] };
+      },
+    },
+    {
+      goal: () => `발견물 ${FINDS_INDIA}건을 모으고, 인도의 항구(고아·캘리컷·코친 등)에 닻을 내려라.${finds() >= FINDS_INDIA ? ' 인도로 가라.' : ''}`,
+      progress: () => [Math.min(FINDS_INDIA, finds()), FINDS_INDIA],
+      target: () => (finds() >= FINDS_INDIA ? portT('calicut', '인도의 별 아래') : hintT('소문의 발견물')),
+      done: () => finds() >= FINDS_INDIA && !!G.at.port && PORT[G.at.port].region === 7,
+      finish: () => { addFame('explore', 300); },
+      scene: () => ({ title: '여백의 메모', latin: 'Marginalia', lines: [
+      G.officers.some((x) => x.id === 'rashid')
+        ? { who: null, text: '인도의 밤하늘 아래, 라시드가 별의 높이를 재어 불러 주었다. 토머스가 스승의 숫자와 맞춰 보는 동안, 촛불에 그을린 여백에서 레몬즙으로 쓴 숨은 글씨가 떠올랐다.' }
+        : { who: null, text: '인도의 밤하늘 아래, 토머스는 스승의 일지를 촛불에 비추다 여백에서 레몬즙으로 쓴 숨은 글씨를 발견했다.' },
       { who: '토머스', text: '"세상은 둥글다. 서쪽으로 간 자가 동쪽에서 돌아온다. 남쪽 대륙 끝의 문을 지나라. 그 길은 해도 서쪽 절반에 있다."' },
+      ...(G.officers.some((x) => x.id === 'rashid') ? [{ who: '라시드', text: '그대 스승의 숫자가 맞다면 세상은 사람들 생각보다 훨씬 크오. 서쪽 길은 길고 목마를 거요.' }] : []),
       { who: '하트', text: '에스파냐 배 한 척이 세상을 돌아 돌아왔다는 소문은 들었네. 거의 모두 죽었다지.' },
       { who: null, text: '며칠 뒤 리스본에서 온 상선이 편지 한 통을 전했다.' },
       { who: '라파엘', text: '"바르텔을 바다에 묻었소. 그레이브스의 해도 서쪽 절반을 되찾았소. 리스본에서 기다리겠소. — 라파엘 소자"' },
       { who: '토머스', text: '약속을 지켰군요. 리스본으로 가요, 하트. 해도의 마지막 여백은 지구 한 바퀴예요.' },
     ] }),
-  }] },
+    },
+  ] },
   { title: '둥근 세계', steps: [
     {
       goal: () => '리스본에서 라파엘을 만나 스승의 해도 서쪽 절반을 받아라.',
@@ -288,27 +399,50 @@ const THOMAS: Chapter[] = [
         revealChart('chart_west');
         for (const id of ['magellan', 'moai', 'galapagos']) if (!G.found[id] && !G.hints.includes(id)) G.hints.push(id);
         G.flags.lonBase = num('lonAcc');
+        // Rafael's prize: an ocean-going hull for the Pacific, which no pinnace can cross with a full crew
+        if (G.fleet.length < maxShips()) {
+          const ship = makeShip('nau', '그레이브스', 9, 'saker');
+          G.fleet.push(ship);
+          G.flags.gotNau = 1;
+          log('라파엘에게서 나우 "그레이브스"를 받았다.', 'story');
+        } else { G.gold += 15000; G.flags.gotNau = 2; }
       },
       scene: () => ({ title: '되찾은 해도', latin: 'Charta Recepta', lines: [
         { who: null, text: '리스본, 벨렝의 부두. 라파엘이 기름 먹인 가죽 통을 건넸다. 통 안에서 스승의 손때 묻은 해도가 펼쳐졌다.' },
         { who: '라파엘', text: '바르텔의 선실에 있었소. 놈은 이걸 제노바 상인에게 팔 생각이었지. 베네치아의 엘레나 양에게도 빚을 갚았소. 놈의 뒷돈을 댄 자의 편지를 보냈으니.' },
         { who: '토머스', text: '남쪽 대륙 끝의 해협, 그 너머의 끝없는 바다… 스승님은 정말 이 길을 보신 거예요.' },
         { who: '하트', text: '서쪽으로 가서 동쪽에서 돌아오는 길. 물과 식량을 넉넉히, 그리고 라임즙을 잊지 말게.' },
+        { who: '라파엘', text: '그 작은 피니스로는 해협 너머의 바다를 못 건너오. 석 달 치 물을 실을 배가 필요하지.' },
+        G.flags.gotNau === 1
+          ? { who: '라파엘', text: '검은 돛의 함대에서 빼앗은 나우 한 척이 부두에 매여 있소. 가져가시오. 이름은 당신이 지으시오.' }
+          : { who: '라파엘', text: '검은 돛의 함대에서 빼앗은 나우를 팔아 1만 5천 두카트를 마련했소. 당신 함대는 이미 꽉 찼으니 돈으로 받으시오.' },
+        ...(G.flags.gotNau === 1 ? [{ who: '토머스', text: '…그레이브스호. 스승님 이름으로 하겠습니다.' }, { who: null, text: '나우 "그레이브스"가 함대에 합류했다.' }] : []),
         { who: '라파엘', text: '좋은 바람이 함께하길, 지도장이. 돌아오면 그 해도에 내 이름도 한 줄 적어 주시오.' },
       ] }),
     },
     {
-      goal: () => (lonDone() >= 350 && finds() < 25
-        ? `지구 일주를 마쳤다. 해도의 여백을 채워 발견물 25건을 모은 뒤 런던으로 돌아오라. (발견물 ${finds()}/25)`
-        : `서쪽으로 지구를 한 바퀴 돌아 런던으로 돌아오라. 발견물도 25건 이상 모아야 한다. (발견물 ${finds()}/25)`),
-      progress: () => (lonDone() >= 350 ? [Math.min(25, finds()), 25] : [Math.min(360, Math.round(lonDone())), 360]),
-      target: () => (lonDone() >= 350 && finds() >= 25 ? portT('london', '런던') : null),
+      goal: () => (lonDone() >= 350 && finds() < FINDS_ALL
+        ? `지구 일주를 마쳤다. 해도의 여백을 채워 발견물 ${FINDS_ALL}건을 모은 뒤 런던으로 돌아오라. (발견물 ${finds()}/${FINDS_ALL})`
+        : `서쪽으로 지구를 한 바퀴 돌아 런던으로 돌아오라. 남쪽 대륙 끝의 해협을 지나 태평양을 건너야 한다. 석 달 치 물과 식량을 실을 배와 라임즙을 갖춰라. 발견물도 ${FINDS_ALL}건 이상 모아야 한다. (발견물 ${finds()}/${FINDS_ALL})`),
+      progress: () => (lonDone() >= 350 ? [Math.min(FINDS_ALL, finds()), FINDS_ALL] : [Math.min(360, Math.round(lonDone())), 360]),
+      target: () => (lonDone() >= 350 && finds() >= FINDS_ALL ? portT('london', '런던')
+        : lonDone() >= 350 ? hintT('남은 여백')
+          : !G.found.magellan ? { lon: -70.9, lat: -53.5, label: '남쪽 대륙 끝의 문' }
+            : lonDone() < 200 ? portT('guam', '도둑들의 섬') : null),
       ensure: () => {
+        beat('strait', !!G.found.magellan, () => ({ title: '남쪽 바다 너머의 문', latin: 'Fretum', lines: [
+          { who: null, text: '거센 물살이 휘도는 좁은 해협. 양쪽 기슭에서 밤마다 원주민의 모닥불이 점점이 타오른다.' },
+          { who: '하트', text: '자네 스승의 메모, "남쪽 바다 너머의 문"… 바로 여기였군.' },
+          { who: '토머스', text: '이 문을 지나면 아무도 끝을 모르는 바다예요. 스승님의 숫자가 맞다면 다음 육지까지 석 달은 걸릴 거예요.' },
+          { who: '하트', text: '물통을 다시 세게. 라임즙도. 그 바다에선 바람보다 갈증이 먼저 사람을 죽인다네.' },
+          { who: null, text: '스승의 해도 서쪽 끝, 대양 한복판에 작은 섬 하나가 그려져 있다. "도둑들의 섬, 물을 얻을 수 있음."' },
+        ] }));
+        if (G.flags.seen_strait && !G.knownPorts.includes('guam')) { G.knownPorts.push('guam'); reveal(PORT.guam.lon, PORT.guam.lat, 1.2); }
         // the loop is closed but the chart still has gaps: Hart remembers where to look
-        if (lonDone() >= 350 && finds() < 25 && !G.flags.thomasGaps) {
+        if (lonDone() >= 350 && finds() < FINDS_ALL && !G.flags.thomasGaps) {
           G.flags.thomasGaps = 1;
           const near = DISCOVERIES.filter((d) => !G.found[d.id] && !d.inland && !G.hints.includes(d.id))
-            .sort((a, b) => distKm(G.at.lon, G.at.lat, a.lon, a.lat) - distKm(G.at.lon, G.at.lat, b.lon, b.lat)).slice(0, 25 - finds() + 2);
+            .sort((a, b) => distKm(G.at.lon, G.at.lat, a.lon, a.lat) - distKm(G.at.lon, G.at.lat, b.lon, b.lat)).slice(0, FINDS_ALL - finds() + 2);
           for (const d of near) G.hints.push(d.id);
           play({ title: '남은 여백', latin: 'Lacunae', lines: [
             { who: '하트', text: '세상을 한 바퀴 돌았네, 토머스. 하지만 해도를 보게. 아직 빈칸이 군데군데 남았어.' },
@@ -316,7 +450,7 @@ const THOMAS: Chapter[] = [
           ] });
         }
       },
-      done: () => lonDone() >= 350 && at('london') && finds() >= 25,
+      done: () => lonDone() >= 350 && at('london') && finds() >= FINDS_ALL,
       ending: true,
     },
   ] },
@@ -325,8 +459,14 @@ const THOMAS: Chapter[] = [
 // ------------------------------------------------------------------ Rafael
 const RAFAEL: Chapter[] = [
   { title: '사략의 깃발', steps: [{
-    goal: () => (G.tally.pirates >= 3 ? '해적 셋을 바다에 묻었다. 가까운 항구에 들러 소식을 들어라.' : '해적 함대 3개를 격파하라. (해도의 함대를 눌러 공격할 수 있다)'),
+    goal: () => (G.tally.pirates >= 3 ? '해적 셋을 바다에 묻었다. 가까운 항구에 들러 소식을 들어라.' : '해적 함대 3개를 격파하라. 상관에서 "해적 토벌" 의뢰를 맡으면 해적이 숨은 곳을 알 수 있다. (해도의 함대를 눌러 공격)'),
     progress: () => [Math.min(3, G.tally.pirates), 3],
+    target: () => (G.tally.pirates >= 3 ? null : pirateT()),
+    ensure: () => beat('wing', G.tally.pirates >= 1 && G.tally.pirates < 3, () => ({ title: '검은 날개', latin: 'Ala Nigra', lines: [
+      { who: null, text: '불타는 해적선의 돛대에서 멘데스가 깃발 하나를 끌어내렸다. 검은 천에 흰 실로 날개 하나가 수놓여 있다.' },
+      { who: '멘데스', text: '함장님, 이 표식… 검은 돛의 날개입니다. 이 녀석들, 바르텔에게 몫을 바치던 졸개들이군요.' },
+      { who: '라파엘', text: '놈의 그림자가 이 바다까지 뻗어 있다는 거지. 계속 간다, 티아구. 깃털을 하나씩 뽑다 보면 몸통이 나온다.' },
+    ] })),
     done: () => G.tally.pirates >= 3 && !!G.at.port,
     finish: () => { addFame('battle', 150); G.gold += 3000; },
     scene: () => ({ title: '사략선장의 이름', latin: 'Corsarius', lines: [
@@ -488,7 +628,8 @@ export function prologue(): Scene {
       { who: '토머스', text: '여백마다 메모가 있어요. "남쪽 바다 너머의 문", "얼음과 불의 섬"… 선생님은 무엇을 보셨던 걸까요.' },
       { who: '하트', text: '보지 못했으니 적어 두신 걸세. 이제 자네 눈으로 채울 차례야.' },
       { who: '토머스', text: '피니스는 빠르고, 망원경도 있어요. 세상의 끝까지 가서 이 해도를 완성하겠습니다. 그리고 선생님이 어디서 멈추셨는지도 알아낼 거예요.' },
-      { who: null, text: '발견물 근처에 가면 오른쪽의 "탐색"이 빛난다. 찾은 것은 잉글랜드 항구의 총독부나 왕궁에 보고하라.' },
+      { who: '하트', text: '메모 가운데 몇 곳은 짐작이 가네. 얼음의 섬, 아일랜드 북쪽 해안, 카나리아와 아소르스. 해도에 표시해 두지.' },
+      { who: null, text: '스승의 메모가 가리키는 곳이 해도에 표시되었다. 그 근처에 가면 오른쪽의 "탐색"이 빛난다. 찾은 것은 잉글랜드 항구의 총독부나 왕궁에 보고하라.' },
     ],
   };
   return {
@@ -505,6 +646,11 @@ export function prologue(): Scene {
 }
 
 function enterStep() { current()?.enter?.(); }
+/** A port the story sends the captain to goes on the chart, so it can be chosen as a destination. */
+function knowTarget(st: Step) {
+  const pid = st.target?.()?.port;
+  if (pid && !G.knownPorts.includes(pid)) { G.knownPorts.push(pid); reveal(PORT[pid].lon, PORT[pid].lat, 1.2); }
+}
 
 export function storyCheck(trigger: string) {
   if (!G || G.ended) return;
@@ -513,6 +659,7 @@ export function storyCheck(trigger: string) {
     const st = current();
     if (!st) break;
     st.ensure?.();
+    knowTarget(st);
     if (!st.done(trigger)) break;
     st.finish?.();
     const sc = st.scene?.();
@@ -528,10 +675,19 @@ export function storyCheck(trigger: string) {
   emit();
 }
 
-/** Saves from before the step-based stories: put the captain at the equivalent point. */
+/** Older saves: put the captain at the equivalent point of the current stories. */
 export function migrateStory(g: GameState) {
-  if (g.flags.storyV === STORY_VERSION) return;
+  const v = (g.flags.storyV as number) || 1;
+  if (v >= STORY_VERSION) return;
   g.flags.storyV = STORY_VERSION;
+  if (v < 2) migrateV1(g);
+  // v3: Thomas's third chapter gained a first step (Malindi); a save already in it keeps its place after it.
+  if (g.hero === 'thomas' && !g.ended) {
+    if (g.chapter === 3) g.flags.step = 1;
+    if (g.chapter >= 2 && !g.flags.patron) g.flags.patron = PATRON;
+  }
+}
+function migrateV1(g: GameState) {
   g.flags.step = 0;
   if (g.ended || g.chapter < 1) return;
   const c = g.chapter;

@@ -348,7 +348,7 @@ function finish(kind: 'win' | 'lose' | 'fled') {
       if (u.gone === 'captured') {
         G.tally.captured++; value += SHIP[u.type].price;
         const ship = makeShip(u.type, u.name === SHIP[u.type].name ? `${u.name} ${G.nextUid}호` : u.name, u.guns, u.cannon);
-        ship.hp = Math.max(Math.round(ship.maxHp * 0.3), u.hp);
+        ship.hp = Math.min(ship.maxHp, Math.max(Math.round(ship.maxHp * 0.3), u.hp)); // a story flagship's reinforced hull does not come with it
         if (G.fleet.length < maxShips()) { G.fleet.push(ship); sum.captured.push(`${SHIP[u.type].name} (합류)`); }
         else { const v = Math.round(shipValue(ship) * 0.8); sum.gold += v; sum.captured.push(`${SHIP[u.type].name} (매각 ${v.toLocaleString()})`); }
       }

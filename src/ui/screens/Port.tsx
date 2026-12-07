@@ -2,7 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { useGame, useUI, setUI } from '../../game/store';
 import { setScene, themeForPort } from '../../audio';
 import { PORT } from '../../game/data/ports';
-import { NATIONS } from '../../game/data/world';
+import { NATIONS, COURTS } from '../../game/data/world';
 import { Icon } from '../kit/Icon';
 import { TopStats } from '../kit/TopStats';
 import { Market } from '../port/Market';
@@ -24,7 +24,7 @@ export function facilitiesFor(pid: string) {
     list.push({ id: 'yard', name: '조선소', icon: 'yard', latin: 'Navale' });
     list.push({ id: 'tavern', name: '주점', icon: 'tavern', latin: 'Taberna' });
     if (p.size >= 2) list.push({ id: 'guild', name: '상관', icon: 'guild', latin: 'Collegium' });
-    list.push({ id: 'gov', name: p.capital ? '왕궁' : '총독부', icon: 'palace', latin: p.capital ? 'Regia' : 'Curia' });
+    list.push({ id: 'gov', name: p.capital && p.nation ? COURTS[p.nation].palace : '총독부', icon: 'palace', latin: p.capital && p.nation ? COURTS[p.nation].palaceLatin : 'Curia' });
     if (p.size >= 3) list.push({ id: 'bank', name: '은행', icon: 'bank', latin: 'Banco' });
     if (shopStock(pid).length) list.push({ id: 'shop', name: '잡화점', icon: 'shop', latin: 'Taberna Mercium' });
   }

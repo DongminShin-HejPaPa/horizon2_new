@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useGame, openModal, G } from '../../game/store';
 import type { ConfirmData } from '../modals/Modals';
 import { PORT } from '../../game/data/ports';
-import { NATIONS, NATION_IDS, TITLES } from '../../game/data/world';
+import { NATIONS, NATION_IDS, TITLES, COURTS, titleName } from '../../game/data/world';
 import { buyMarque, invest, promote, reportAll, unreported, GIFT, ENVOY, isRoyalCourt, canAskEnvoy, relationMeaning, giftGovernor, royalEnvoy } from '../../game/game';
 import { nextRank } from '../../game/systems/progress';
 import { fmt, isFriendlyPort, nationShare, portEco, totalFame } from '../../game/rules';
@@ -15,7 +15,7 @@ function askImprove(n: NationId, kind: 'gift' | 'envoy') {
   const next = Math.min(100, now + cfg.gain);
   const data: ConfirmData = {
     sub: kind === 'gift' ? 'Donum' : 'Legatio',
-    title: kind === 'gift' ? `${NATIONS[n].short} 총독에게 선물` : `${NATIONS[n].name}에 사절 파견`,
+    title: kind === 'gift' ? `${NATIONS[n].short} 총독에게 선물` : `${NATIONS[n].name}에 ${COURTS[G.nation].envoy} 파견`,
     lines: [
       ['비용', `${fmt(cfg.cost)} 두카트`],
       ['관계', `${now} → ${next}`],
@@ -40,6 +40,7 @@ export function Governor({ pid }: { pid: string }) {
   const nr = nextRank();
   const fame = totalFame();
   const next = TITLES[g.rank + 1];
+  const c = COURTS[g.nation];
   return (
     <div class="scroll gov" style="height:100%">
       <div class="tv-grid">
@@ -71,22 +72,22 @@ export function Governor({ pid }: { pid: string }) {
               {list.length === 0 ? <p class="small muted serif">보고할 발견물이 없다.</p> : (
                 <>
                   <p class="small serif">{list.map((d) => d.name).join(', ')}</p>
-                  <button class="btn sm red" onClick={() => { const r = reportAll(pid); if (r) openModal('report', r); }}><Icon name="scroll" /> {list.length}건 보고{p.capital ? ' (왕궁 가산)' : ''}</button>
+                  <button class="btn sm red" onClick={() => { const r = reportAll(pid); if (r) openModal('report', r); }}><Icon name="scroll" /> {list.length}건 보고{p.capital ? ` (${c.palace} 가산)` : ''}</button>
                 </>
               )}
             </>
           )}
           {own && p.capital && (
             <>
-              <div class="h-sec" style="margin-top:.9rem">작위</div>
+              <div class="h-sec" style="margin-top:.9rem">{c.rank}</div>
               <dl class="kv">
-                <dt>현재</dt><dd>{TITLES[g.rank].name}</dd>
+                <dt>현재</dt><dd>{titleName(g.rank, g.nation)}</dd>
                 <dt>총 명성</dt><dd class="num">{fmt(fame)}</dd>
-                {next && <><dt>다음 작위</dt><dd class="num">{next.name} · {fmt(next.fame)}</dd></>}
+                {next && <><dt>다음 {c.rank}</dt><dd class="num">{titleName(g.rank + 1, g.nation)} · {fmt(next.fame)}</dd></>}
               </dl>
-              <button class="btn sm" style="margin-top:.5rem" disabled={nr < 0} onClick={promote}><Icon name="star" /> 알현하여 작위 청하기</button>
+              <button class="btn sm" style="margin-top:.5rem" disabled={nr < 0} onClick={promote}><Icon name="star" /> {c.titles ? '대평의회에 자리 청하기' : '알현하여 작위 청하기'}</button>
               <div class="h-sec" style="margin-top:.9rem">사략 허가</div>
-              {g.flags.marque ? <p class="small serif">왕실의 사략 허가장을 지니고 있다. 적대국 선박을 공격해도 본국의 문책을 받지 않는다.</p> : (
+              {g.flags.marque ? <p class="small serif">{c.marque}의 사략 허가장을 지니고 있다. 적대국 선박을 공격해도 본국의 문책을 받지 않는다.</p> : (
                 <button class="btn ghost sm" disabled={g.gold < 3000 || g.fame.battle < 200} onClick={buyMarque}><Icon name="scroll" /> 허가장 청원 3,000 {g.fame.battle < 200 ? '(전투 명성 200)' : ''}</button>
               )}
             </>
@@ -103,7 +104,7 @@ export function Governor({ pid }: { pid: string }) {
               <div class="h-sec" style="margin-top:.9rem">사절 파견 청원</div>
               {canAskEnvoy() ? (
                 <>
-                  <p class="tiny muted serif" style="margin:0 0 .5rem">궁정에 자리를 얻은 귀족은 국왕께 다른 나라로 사절을 보내 달라 청할 수 있다. 선물과 경비 {fmt(ENVOY.cost)}, 관계 +{ENVOY.gain}.</p>
+                  <p class="tiny muted serif" style="margin:0 0 .5rem">{c.titles ? '대평의회에 자리를 얻은 이는 공화국에 다른 나라로 사절을 보내 달라 청할 수 있다.' : '궁정에 자리를 얻은 귀족은 국왕께 다른 나라로 사절을 보내 달라 청할 수 있다.'} 선물과 경비 {fmt(ENVOY.cost)}, 관계 +{ENVOY.gain}.</p>
                   <div class="flex gap-s" style="flex-wrap:wrap">
                     {NATION_IDS.filter((n) => n !== g.nation && g.relations[n] < 100).map((n) => (
                       <button key={n} class="btn ghost sm" disabled={g.gold < ENVOY.cost} onClick={() => askImprove(n, 'envoy')}>{NATIONS[n].short} <span class="num tiny">{Math.round(g.relations[n])}</span></button>
@@ -111,7 +112,7 @@ export function Governor({ pid }: { pid: string }) {
                   </div>
                 </>
               ) : (
-                <p class="tiny muted serif" style="margin:0">사절은 국왕이 보낸다. {TITLES[ENVOY.rank].name} 이상의 작위로 궁정에 자리를 얻어야 청할 수 있다. 그 전에는 각 나라 항구의 총독에게 직접 선물을 바치자.</p>
+                <p class="tiny muted serif" style="margin:0">사절은 {c.titles ? '공화국' : '국왕'}이 보낸다. {titleName(ENVOY.rank, g.nation)} 이상의 {c.rank}를 얻어야 청할 수 있다. 그 전에는 각 나라 항구의 총독에게 직접 선물을 바치자.</p>
               )}
             </>
           )}

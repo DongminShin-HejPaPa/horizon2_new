@@ -14,7 +14,7 @@ import { DISCOVERY, DISCOVERIES } from '../../src/game/data/discoveries';
 import type { HeroId } from '../../src/game/types';
 import {
   newGame, depart, buySupplies, volunteers, departMin, supplyOnCredit, supplyCostFor, hireCrew, repairAll, repairCost, reportAll, canReport, promote, payDebt,
-  invest, buyShip, yardStock, enterPort, refitGuns, expedition, expeditionCost, rumor,
+  invest, buyShip, sellShip, setFlagship, yardStock, enterPort, refitGuns, expedition, expeditionCost, rumor, borrow, repay,
 } from '../../src/game/game';
 import { sell, quoteSell } from '../../src/game/systems/economy';
 import { planBuys } from '../../src/game/systems/traderoute';
@@ -22,7 +22,7 @@ import { buy } from '../../src/game/systems/economy';
 import { seaTick, setRoute, nearbyDiscovery, search, cruiseKmPerDay, estimateDays } from '../../src/game/systems/sailing';
 import { board, accept, turnIn } from '../../src/game/systems/quests';
 import { nextRank } from '../../src/game/systems/progress';
-import { storyCheck, chapterGoal, storyTarget, storyGoods } from '../../src/game/systems/story';
+import { storyCheck, chapterGoal, storyTarget, storyGoods, FINDS_ALL } from '../../src/game/systems/story';
 import { isHostile, odds, tryEscape, npcById, tribute, surrenderCargo } from '../../src/game/systems/npc';
 import * as battle from '../../src/battle/engine';
 import { crewMax, crewMin, fleetCap, freeCap, usedCap, supplyDays, canEnter, maxShips, isFriendlyPort } from '../../src/game/rules';
@@ -154,14 +154,27 @@ function portBusiness(next: string | null) {
     if (G.quests.some((q) => q.kind === 'procure' && q.good === gid)) continue;
     if (storyGoods().includes(gid) && !(gid === 'clove' && pid === 'venice')) continue;
     const lot = G.cargo[gid];
-    if (quoteSell(pid, gid, lot.qty) >= lot.cost * lot.qty * 0.98 || G.day % 3 < 1) sell(pid, gid, lot.qty);
+    if (quoteSell(pid, gid, lot.qty) >= lot.cost * lot.qty * 1.02 || (G.flags[`held_${gid}`] as number) > 4) { sell(pid, gid, lot.qty); delete G.flags[`held_${gid}`]; }
+    else G.flags[`held_${gid}`] = ((G.flags[`held_${gid}`] as number) || 0) + 1;
   }
   if (canReport(pid)) { const r = reportAll(pid); if (r) storyCheck('report'); }
   if (p.capital && p.nation === G.nation && nextRank() >= 0) promote();
-  if (G.hero === 'elena' && pid === 'venice' && ((G.flags.debt as number) || 0) > 0 && G.gold > 2500) payDebt(G.gold - 2000);
+  if (G.hero === 'elena' && pid === 'venice' && ((G.flags.debt as number) || 0) > 0) {
+    // grow the working capital first, pay as the deadline nears
+    const left = ((G.flags.debtDue as number) || 0) - G.day;
+    const keep = left < 150 ? 1500 : left < 300 ? 5000 : 12000;
+    if (G.gold > keep + 1000) payDebt(G.gold - keep);
+  }
+  if (G.gold < 600 && !Object.keys(G.cargo).length && PORT[pid].kind === 'port' && G.loan === 0) { borrow(3000); stats.borrowed = (stats.borrowed ?? 0) + 1; }
+  if (G.loan > 0 && G.gold > G.loan + 6000) repay(G.loan);
   if (G.fleet.some((s) => s.hp < s.maxHp)) { const c = G.fleet.reduce((a, s) => a + repairCost(s), 0); if (c < G.gold * 0.5) repairAll(); }
   if (p.kind === 'port') { const want = Math.min(crewMax(), Math.max(crewMin() + 5, Math.round(crewMax() * (G.hero === 'rafael' ? 0.95 : 0.75)))) - G.crew; if (want > 0) hireCrew(Math.min(want, Math.floor((G.gold * 0.3) / 24))); }
-  if (G.gold > (G.hero === 'elena' ? 15000 : 40000) && G.fleet.length < maxShips()) {
+  // an explorer trades the little pinnace for a hull that can carry water across an ocean
+  if (G.hero === 'thomas' && fleetCap() < 300 && p.kind === 'port') {
+    const st = yardStock(pid).filter((t) => t.cap >= 300 && t.speed >= 6 && t.price < G.gold - 3000).sort((a, b) => b.speed - a.speed)[0];
+    if (st && buyShip(st.id)) { const nu = Math.max(...G.fleet.map((x) => x.uid)); setFlagship(nu); for (const s of [...G.fleet]) if (s.uid !== nu) sellShip(s.uid); stats.upgraded = (stats.upgraded ?? 0) + 1; }
+  }
+  if (G.gold > (G.hero === 'elena' ? 15000 : G.hero === 'thomas' ? 60000 : 40000) && G.fleet.length < maxShips()) {
     const st = yardStock(pid).sort((a, b) => (G.hero === 'rafael' ? b.guns - a.guns : b.cap - a.cap));
     if (st[0] && st[0].price < G.gold * 0.5 && buyShip(st[0].id)) {
       const s = G.fleet[G.fleet.length - 1];
@@ -209,7 +222,15 @@ function prepare() {
     const st = yard.filter((t) => t.price < G.gold * 0.6).sort((a, b) => b.guns - a.guns)[0];
     if (st && buyShip(st.id)) { const s = G.fleet[G.fleet.length - 1]; refitGuns(s.uid, 'saker', Math.floor(SHIP[s.type].guns * 0.6)); }
   }
-  for (const s of G.fleet) if (s.guns < SHIP[s.type].guns * 0.7 && G.gold > 4000) refitGuns(s.uid, s.cannon === 'falconet' ? 'saker' : s.cannon, Math.floor(SHIP[s.type].guns * 0.7));
+  // a captain readying for a set battle fits the heaviest guns the purse allows
+  const gun = G.gold > 120000 ? 'culverin' : 'saker';
+  for (const s of G.fleet) if ((s.guns < SHIP[s.type].guns * 0.85 || s.cannon !== gun && gun === 'culverin') && G.gold > 4000) refitGuns(s.uid, gun, Math.floor(SHIP[s.type].guns * 0.85));
+  // swap the smallest hull for a warship when the fleet is full
+  if (G.fleet.length >= maxShips() && G.gold > 90000) {
+    const small = [...G.fleet].sort((a, b) => SHIP[a.type].guns - SHIP[b.type].guns)[0];
+    const st = yard.filter((t) => t.price < G.gold * 0.5 && t.guns > SHIP[small.type].guns + 8).sort((a, b) => b.guns - a.guns)[0];
+    if (st && small !== G.fleet[0]) { sellShip(small.uid); if (buyShip(st.id)) { const s = G.fleet[G.fleet.length - 1]; refitGuns(s.uid, gun, Math.floor(SHIP[s.type].guns * 0.85)); } }
+  }
   if (crewMax() > G.crew) hireCrew(Math.min(crewMax() - G.crew, Math.floor(G.gold * 0.3 / 24)));
 }
 
@@ -226,7 +247,9 @@ function bestTrade(from: string): string {
   const cands = knownTradePorts().filter((id) => id !== from).map((id) => ({ id, d: seaKm(from, id) / cruiseKmPerDay() })).filter((c) => c.d < 25 && c.d > 0.5);
   let best = cands[0]?.id ?? G.lastPort, bv = -1e9;
   for (const c of cands) {
-    const v = planBuys(from, c.id, 'auto', Math.max(0, G.gold - 1500), freeCap()).reduce((a, x) => a + x.profit, 0) / (c.d + 2) + Math.random() * 30;
+    let held = 0;
+    for (const [gid, lot] of Object.entries(G.cargo)) if (!storyGoods().includes(gid)) held += quoteSell(c.id, gid, lot.qty) - lot.cost * lot.qty;
+    const v = (Math.max(0, held) + planBuys(from, c.id, 'auto', Math.max(0, G.gold - 1500), freeCap()).reduce((a, x) => a + x.profit, 0)) / (c.d + 2) + Math.random() * 30;
     if (v > bv) { bv = v; best = c.id; }
   }
   return best;
@@ -280,7 +303,16 @@ async function main() {
         const homeDays = seaKm(pid, 'venice') / cruiseKmPerDay() * 0.6; const room = freeCap() - Math.ceil(Math.max(1, G.crew) * 0.04 * homeDays); if (room > 0) { for (const pk of planBuys(pid, 'venice', 'clove', G.gold - 500, Math.min(room, 80))) buy(pid, pk.gid, pk.n); }
         dest = 'venice';
       }
-    } else if (t) point = [t.lon, t.lat];
+    } else if (t) {
+      point = [t.lon, t.lat];
+      const pp = findPath(G.at.lon, G.at.lat, t.lon, t.lat);
+      const room = (fleetCap() - cargoUnitsSafe()) / (Math.max(G.crew, Math.round(crewMax() * 0.75)) * 0.04);
+      if (!pp || estimateDays(pp) * 2.4 + 10 > room) {
+        // too far for one cask-load: sail to the known port nearest the spot first
+        const hop = knownTradePorts().filter((id) => id !== pid).sort((a, b) => distKm(t.lon, t.lat, PORT[a].lon, PORT[a].lat) - distKm(t.lon, t.lat, PORT[b].lon, PORT[b].lat))[0];
+        if (hop && distKm(t.lon, t.lat, PORT[hop].lon, PORT[hop].lat) < distKm(t.lon, t.lat, PORT[pid].lon, PORT[pid].lat) - 300) { dest = hop; point = null; }
+      }
+    }
     else if (G.hero === 'thomas') {
       const target = DISCOVERIES.filter((d) => !G.found[d.id] && !d.inland && d.cat !== '현상' && d.cat !== '천문')
         .sort((a, b) => distKm(G.at.lon, G.at.lat, a.lon, a.lat) - distKm(G.at.lon, G.at.lat, b.lon, b.lat))[0];
@@ -296,13 +328,13 @@ async function main() {
         if (Math.abs(((G.flags.lonAcc as number) || 0) - ((G.flags.lonBase as number) || 0)) >= 350) {
           dest = 'london';
           // still short of 25 finds: go and look before going home
-          if (Object.keys(G.found).length < 25) { dest = null; const target = DISCOVERIES.filter((d) => !G.found[d.id] && !d.inland && d.cat !== '현상' && d.cat !== '천문').map((d) => { const q = findPath(G.at.lon, G.at.lat, d.lon, d.lat); return { d, days: q ? estimateDays(q) : 999 }; }).sort((a, b) => a.days - b.days)[0]; if (target) point = [target.d.lon, target.d.lat]; }
+          if (Object.keys(G.found).length < FINDS_ALL) { dest = null; const target = DISCOVERIES.filter((d) => !G.found[d.id] && !d.inland && d.cat !== '현상' && d.cat !== '천문').map((d) => { const q = findPath(G.at.lon, G.at.lat, d.lon, d.lat); return { d, days: q ? estimateDays(q) : 999 }; }).sort((a, b) => a.days - b.days)[0]; if (target) point = [target.d.lon, target.d.lat]; }
         }
       } else if (unrep >= 6 && G.gold < 3000) dest = 'london';
       else if (target && G.gold > 300) {
         const pp = findPath(G.at.lon, G.at.lat, target.lon, target.lat);
         const days = pp ? estimateDays(pp) : 999;
-        const room = (fleetCap() - cargoUnitsSafe()) / (Math.max(1, G.crew) * 0.04);
+        const room = (fleetCap() - cargoUnitsSafe()) / (Math.max(G.crew, Math.round(crewMax() * 0.75)) * 0.04); // the crew as it will sail, after hiring
         if (days * 2.4 + 10 < room) point = [target.lon, target.lat];
         else { const near = DISCOVERIES.filter((d) => !G.found[d.id] && !d.inland && d.cat !== '현상' && d.cat !== '천문').map((d) => { const q = findPath(G.at.lon, G.at.lat, d.lon, d.lat); return { d, days: q ? estimateDays(q) : 999 }; }).filter((x) => x.days * 2.4 + 10 < room).sort((a, b) => a.days - b.days)[0];
           if (near) point = [near.d.lon, near.d.lat]; }
@@ -318,7 +350,7 @@ async function main() {
     if (!dest && !point) dest = bestTrade(pid);
     if (dest === pid) dest = bestTrade(pid);
     // long passages go port to port, as a captain watching the water casks would
-    if (dest && seaKm(pid, dest) / cruiseKmPerDay() > 45 && !(G.hero === 'thomas' && G.chapter === 4)) {
+    if (dest && seaKm(pid, dest) / cruiseKmPerDay() > 45 && !(G.hero === 'thomas' && G.chapter === 4 && G.flags.step === 1)) {
       const speed = cruiseKmPerDay();
       const capDays = (fleetCap() - cargoUnitsSafe()) / (Math.max(1, G.crew) * 0.04);
       const reach = Math.min(70, capDays * 0.55);
@@ -338,12 +370,15 @@ async function main() {
       await drainModals();
       if (G.hero === 'rafael') { const id = pirateNear(600); if (id != null) await fight(id); await drainModals(); }
       if (!G.at.port) {
-        const near = knownTradePorts().sort((a, b) => distKm(G.at.lon, G.at.lat, PORT[a].lon, PORT[a].lat) - distKm(G.at.lon, G.at.lat, PORT[b].lon, PORT[b].lat))[0];
+        // the nearest port by sea, not as the crow flies (the Red Sea is not the Mediterranean)
+        const near = knownTradePorts().sort((a, b) => distKm(G.at.lon, G.at.lat, PORT[a].lon, PORT[a].lat) - distKm(G.at.lon, G.at.lat, PORT[b].lon, PORT[b].lat)).slice(0, 8)
+          .map((id) => { const q = findPath(G.at.lon, G.at.lat, PORT[id].lon, PORT[id].lat); return { id, d: q ? estimateDays(q) : 999 }; }).sort((a, b) => a.d - b.d)[0].id;
         await sailTo(PORT[near].lon, PORT[near].lat, near);
       }
     }
     if (supplyDays() < 0) note('negative supply days');
     if (process.env.TRACE && G.hero === 'thomas' && G.chapter === 4) note(`at ${pid} → ${dest ?? point} finds ${Object.keys(G.found).length} lonDone ${Math.round(Math.abs(((G.flags.lonAcc as number) || 0) - ((G.flags.lonBase as number) || 0)))} leg ${G.flags.simLeg}`);
+    if (process.env.TRACE2 && G.day < Number(process.env.TRACE2)) note(`at ${pid} → ${dest ?? point} gold ${G.gold} cargo ${JSON.stringify(Object.fromEntries(Object.entries(G.cargo).map(([k, l]) => [k, l.qty])))} crew ${G.crew} loan ${G.loan} debt ${G.flags.debt}`);
     if (process.env.TRACE && G.hero === 'elena' && G.chapter === 3) note(`at ${pid} → ${dest ?? point} clove ${cargo('clove')} sold ${G.flags.cloveVenice ?? 0} gold ${G.gold} fleet ${G.fleet.length} cap ${fleetCap()}`);
     if (goldLog.length < Math.floor((G.day - (end - DAYS)) / 180)) goldLog.push(`d${Math.floor(G.day)}:${Math.round(G.gold / 1000)}k/${G.fleet.length}s`);
   }

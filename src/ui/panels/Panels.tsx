@@ -5,7 +5,7 @@ import { SHIP, CANNON } from '../../game/data/ships';
 import { GOOD } from '../../game/data/goods';
 import { PORT } from '../../game/data/ports';
 import { DISCOVERIES } from '../../game/data/discoveries';
-import { TITLES, fmtDateShort, fmtDate } from '../../game/data/world';
+import { TITLES, COURTS, titleName, fmtDateShort, fmtDate } from '../../game/data/world';
 import { assignRole, dismissOfficer } from '../../game/game';
 import { chapterGoal } from '../../game/systems/story';
 import { duty, fmt, levelOf, xpFor, totalFame, crewMax, crewMin, usedCap, fleetCap, consignUnits, supplyDays } from '../../game/rules';
@@ -73,7 +73,7 @@ function Captain() {
         <div class="h-title" style="margin-top:.4rem">{h.name}</div>
         <div class="fell muted">{h.latin}</div>
         <div class="flex gap-s" style="justify-content:center;margin-top:.4rem;flex-wrap:wrap">
-          <span class="chip solid">{TITLES[g.rank].name}</span><span class="chip">{h.title}</span>
+          <span class="chip solid">{titleName(g.rank, g.nation)}</span><span class="chip">{h.title}</span>
         </div>
         <div class="goal frame" style="margin-top:.8rem">
           <div class="fellsc tiny muted">Propositum</div>
@@ -106,7 +106,7 @@ function Captain() {
           );
         })}
         <div class="flex small" style="justify-content:space-between;margin-top:.4rem"><span class="muted">총 명성</span><b class="num">{fmt(totalFame())}</b></div>
-        <div class="flex small" style="justify-content:space-between"><span class="muted">다음 작위</span><b>{TITLES[g.rank + 1] ? `${TITLES[g.rank + 1].name} · ${fmt(TITLES[g.rank + 1].fame)}` : '—'}</b></div>
+        <div class="flex small" style="justify-content:space-between"><span class="muted">다음 {COURTS[g.nation].rank}</span><b>{TITLES[g.rank + 1] ? `${titleName(g.rank + 1, g.nation)} · ${fmt(TITLES[g.rank + 1].fame)}` : '—'}</b></div>
       </section>
     </div>
   );
