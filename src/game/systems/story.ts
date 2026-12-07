@@ -77,7 +77,7 @@ function hintT(label: string): Target | null {
   return d ? { lon: d.lon, lat: d.lat, label } : null;
 }
 /** Thomas's finds needed before India, and before the last voyage home. */
-export const FINDS_INDIA = 12, FINDS_ALL = 20;
+export const FINDS_INDIA = 12, FINDS_ALL = 18;
 /** Elena's last goal: the house's worth, after the story's climax (an epilogue, not a second grind). */
 const ASSETS_GOAL = 200000;
 
