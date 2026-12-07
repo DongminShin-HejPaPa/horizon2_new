@@ -10,6 +10,7 @@ import { setUI, openModal } from '../../game/store';
 import { prologue } from '../../game/systems/story';
 import { save } from '../../game/save';
 import { Crest } from '../kit/Crest';
+import { Portrait } from '../kit/Portrait';
 import { Icon } from '../kit/Icon';
 
 export function NewGame() {
@@ -46,7 +47,8 @@ export function NewGame() {
         <section class="ng-detail frame">
           <div class="ng-detail-scroll scroll">
             <div class="flex gap" style="align-items:center">
-              <Crest hero={h.id} size={86} motto={h.motto} />
+              <Portrait who={h.name} size={104} />
+              <Crest hero={h.id} size={64} motto={h.motto} />
               <div class="f1">
                 <div class="fell muted">{h.latin} · {h.age}세</div>
                 <div class="h-title" style="font-size:1.5rem">{h.name}</div>

@@ -26,7 +26,7 @@ import { jo } from '../../game/josa';
 import { ConflictModal } from '../cloud/Captain';
 import { stopAuto } from '../../game/systems/traderoute';
 import { CheatModal } from '../cheat/Cheat';
-import { Portrait, hasPortrait } from '../kit/Portrait';
+import { Portrait, hasPortrait, PAINTED } from '../kit/Portrait';
 
 export function Modals() {
   const ui = useUI();
@@ -212,7 +212,7 @@ function SceneModal({ s }: { s: Scene }) {
         <div class="scene-body">
           {line.who ? (
             <div class="flex gap" style="align-items:flex-start">
-              {hasPortrait(line.who) ? <Portrait who={line.who} size={60} /> : seal(line.who) ? <Crest hero={seal(line.who)!} size={54} /> : <Monogram name={line.who} size={50} />}
+              {hasPortrait(line.who) ? <Portrait who={line.who} size={PAINTED[line.who] ? 84 : 60} /> : seal(line.who) ? <Crest hero={seal(line.who)!} size={54} /> : <Monogram name={line.who} size={50} />}
               <div class="f1">
                 <div class="scene-who serif">{line.who}</div>
                 <p class="serif scene-text" key={i}>{line.text}</p>

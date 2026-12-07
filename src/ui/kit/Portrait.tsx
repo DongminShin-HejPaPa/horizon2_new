@@ -1,6 +1,16 @@
 // Engraved profile portraits, in the manner of 16th-century portrait medals: a line-drawn head facing
 // right, hatched shadow, dark hair, hat and clothes, inside an oval frame. Every character is a recipe.
 import { Monogram } from './Crest';
+import elena from '../../assets/portraits/elena.webp';
+import thomas from '../../assets/portraits/thomas.webp';
+import rafael from '../../assets/portraits/rafael.webp';
+
+/** Painted portraits. The file loads only when the face is first shown. */
+export const PAINTED: Record<string, string> = {
+  엘레나: elena, '엘레나 로레단': elena,
+  토머스: thomas, '토머스 렌': thomas,
+  라파엘: rafael, '라파엘 소자': rafael,
+};
 
 type Hair = 'short' | 'wavy' | 'long' | 'net' | 'bald' | 'braid' | 'tail' | 'none';
 type Beard = 'none' | 'stubble' | 'short' | 'full' | 'long' | 'goatee' | 'mustache';
@@ -46,7 +56,7 @@ PORTRAITS['조반니 바르바로'] = PORTRAITS.조반니;
 PORTRAITS['니컬러스 하트'] = PORTRAITS.하트;
 PORTRAITS['티아구 멘데스'] = PORTRAITS.멘데스;
 
-export const hasPortrait = (who: string) => !!PORTRAITS[who];
+export const hasPortrait = (who: string) => !!PAINTED[who] || !!PORTRAITS[who];
 
 type P = [number, number];
 /** A smooth closed curve through points (Catmull-Rom, written as cubic Béziers). */
@@ -90,6 +100,14 @@ function Hatch({ id, angle = 45, gap = 2.2, w = 0.5, op = 0.35 }: { id: string; 
 let uid = 0;
 
 export function Portrait({ who, size = 56 }: { who: string; size?: number }) {
+  const img = PAINTED[who];
+  if (img) {
+    return (
+      <span class="portrait-painted" style={`width:${size}px;height:${size}px`}>
+        <img src={img} alt={who} width={size} height={size} decoding="async" draggable={false} />
+      </span>
+    );
+  }
   const s = PORTRAITS[who];
   if (!s) return <Monogram name={who} size={size} />;
   const id = `pt${++uid}`;
