@@ -1,16 +1,26 @@
 // Engraved profile portraits, in the manner of 16th-century portrait medals: a line-drawn head facing
 // right, hatched shadow, dark hair, hat and clothes, inside an oval frame. Every character is a recipe.
 import { Monogram } from './Crest';
-import elena from '../../assets/portraits/elena.webp';
-import thomas from '../../assets/portraits/thomas.webp';
-import rafael from '../../assets/portraits/rafael.webp';
-
-/** Painted portraits. The file loads only when the face is first shown. */
-export const PAINTED: Record<string, string> = {
-  엘레나: elena, '엘레나 로레단': elena,
-  토머스: thomas, '토머스 렌': thomas,
-  라파엘: rafael, '라파엘 소자': rafael,
+// Painted portraits: drop <id>.webp into src/assets/portraits (scripts/dev/portrait.py makes one).
+// Only the file names are bundled; each picture loads when its face is first shown.
+const FILES = import.meta.glob('../../assets/portraits/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const NAMES: Record<string, string[]> = {
+  elena: ['엘레나', '엘레나 로레단'], thomas: ['토머스', '토머스 렌'], rafael: ['라파엘', '라파엘 소자'],
+  giovanni: ['조반니', '조반니 바르바로'], hart: ['하트', '니컬러스 하트'], mendes: ['멘데스', '티아구 멘데스'],
+  carbone: ['카르보네'], chairman: ['위원장'], clerk: ['서기'], lope: ['로페'], agent: ['대리인'], minister: ['궁정 대신'],
+  bartel: ['바르텔'], duimo: ['두이모'], bruno: ['장부선 선장 브루노', '브루노'],
+  vaz: ['이네스 바스'], ortega: ['마테오 오르테가'], dubois: ['앙리 뒤부아'], ferrante: ['루치아 페란테'], kemal: ['케말 레이스'],
+  brandt: ['오토 브란트'], greene: ['에드워드 그린'], ana: ['아나 피게이라'], rashid: ['라시드 이븐 마지드'], chen: ['천 웨이'],
+  saya: ['이마이 사야'], mendoza: ['디에고 멘도사'], tupa: ['투파크'], baek: ['백무현'], nzinga: ['음벰바 은징가'],
+  gomes: ['외눈 고메스'], aisha: ['붉은 아이샤'], piero: ['뱀장어 피에로'], hansen: ['갈고리 핸슨'], murad: ['살쾡이 무라드'],
+  ivan: ['검은 수염의 이반'], li: ['안개 속의 리'], martin: ['해골 마르탱'], carlos: ['은니 카를로스'], wolf: ['철갑 볼프'],
+  owen: ['바다표범 오웬'], hamid: ['독사 하미드'], yuki: ['창백한 유키'], diogo: ['쌍칼 디오구'], soren: ['늑대 소렌'],
 };
+export const PAINTED: Record<string, string> = {};
+for (const [path, url] of Object.entries(FILES)) {
+  const id = path.split('/').pop()!.replace('.webp', '');
+  for (const n of NAMES[id] ?? []) PAINTED[n] = url;
+}
 
 type Hair = 'short' | 'wavy' | 'long' | 'net' | 'bald' | 'braid' | 'tail' | 'none';
 type Beard = 'none' | 'stubble' | 'short' | 'full' | 'long' | 'goatee' | 'mustache';

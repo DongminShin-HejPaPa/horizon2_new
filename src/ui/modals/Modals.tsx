@@ -163,7 +163,7 @@ function FleetModal({ id, approach }: { id: number; approach: boolean }) {
         <button class="btn red" onClick={fight}><Icon name="cannon" /> 공격</button>
       </>}>
       <div class="flex gap" style="align-items:center">
-        <Monogram name={f.kind === 'boss' ? '바' : f.name} size={46} color={hostile ? '#8e2c1f' : '#2a2017'} />
+        {PAINTED[f.captain] || PAINTED[f.name] ? <Portrait who={PAINTED[f.captain] ? f.captain : f.name} size={64} /> : <Monogram name={f.kind === 'boss' ? '바' : f.name} size={46} color={hostile ? '#8e2c1f' : '#2a2017'} />}
         <div class="f1">
           <div class="small">{kindName}{f.nation ? ` · ${NATIONS[f.nation].name}` : ''}</div>
           <div class="small">{Object.entries(counts).map(([t, n]) => `${SHIP[t].name} ${n}척`).join(' · ')}</div>

@@ -4,6 +4,7 @@ import { G } from '../game/store';
 import { HERO } from '../game/data/people';
 import { npcById } from '../game/systems/npc';
 import { Crest, Monogram } from '../ui/kit/Crest';
+import { Portrait, PAINTED } from '../ui/kit/Portrait';
 import { pick, rnd } from '../game/rules';
 
 type Move = 'slash' | 'thrust' | 'guard';
@@ -70,7 +71,7 @@ export function Duel() {
           </div>
           <div class="duel-vs fellsc">vs</div>
           <div class="duelist">
-            <Monogram name={foeName} size={64} color="#8e2c1f" />
+            {PAINTED[foeName] ? <Portrait who={foeName} size={72} /> : <Monogram name={foeName} size={64} color="#8e2c1f" />}
             <b class="serif">{foeName}</b>
             <div class="meter red" style="width:100%"><i style={`width:${hp.foe}%`} /></div>
             <span class="tiny num">무용 {foeVal}</span>
