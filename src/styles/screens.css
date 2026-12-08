@@ -25,7 +25,7 @@
 .title-actions .btn.lg { flex-direction: column; gap: .1rem; min-height: 3.2rem; }
 .title-save { font-family: var(--f-sans); font-weight: 400; font-size: .72rem; opacity: .75; letter-spacing: 0; }
 .title-edition { position: absolute; left: calc(var(--sl) + 1.2rem); bottom: calc(var(--sb) + .8rem); font-family: var(--f-fell); font-size: .72rem; letter-spacing: .06em; color: rgba(90,70,50,.72); pointer-events: none; }
-.title-foot { position: absolute; right: calc(var(--sr) + 1.2rem); bottom: calc(var(--sb) + .8rem); color: rgba(239,229,204,.8); font-size: .8rem; letter-spacing: .1em; }
+.title-foot { position: absolute; right: calc(var(--sr) + 1.2rem); bottom: calc(var(--sb) + .8rem); color: rgba(245,236,215,.92); font-size: .8rem; letter-spacing: .1em; text-shadow: 0 1px 3px rgba(26,19,12,.75), 0 0 8px rgba(26,19,12,.35); }
 
 /* ================= New game ================= */
 .ng { display: flex; flex-direction: column; padding: .4rem calc(var(--sr) + .9rem) .7rem calc(var(--sl) + .9rem); }
