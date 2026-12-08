@@ -1,10 +1,12 @@
-// Music control. Tiny and always loaded: picks the theme for the scene and starts the engine
-// (a separate chunk) on the first tap, as browsers only allow sound after a gesture.
+// Music control: picks the theme for the scene and starts the engine on the first tap, as browsers only
+// allow sound after a gesture. The engine is part of the main bundle (about 7 KB compressed) so the music
+// starts inside the tap itself; fetching it on demand left the first tap after an update silent on iPhone.
 import { useEffect, useState } from 'preact/hooks';
 import { PORT } from '../game/data/ports';
+import * as Engine from './engine';
 
 const KEY = 'horizon.music';
-type Engine = typeof import('./engine');
+type Engine = typeof Engine;
 
 let on = (() => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } })();
 let eng: Engine | null = null;
@@ -54,9 +56,18 @@ export function themeForPort(pid: string) {
   return 'americas';
 }
 
+function begin(m: Engine, c: AudioContext) {
+  if (eng) return;
+  eng = m;
+  m.init(c);
+  m.setEnabled(on);
+  m.play(scene);
+  subs.forEach((f) => f());
+}
+
 /** Must run inside a user gesture (a tap's release, a click or a key): creates or wakes the audio
  *  there, plays one silent sample (Safari unlocks output only for a sound started in the gesture),
- *  then loads the engine. Safe to call on every gesture until the audio really runs. */
+ *  then starts the engine. Safe to call on every gesture until the music really plays. */
 export function start() {
   if (!on) return;
   const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -72,19 +83,12 @@ export function start() {
   } catch { /* not yet allowed */ }
   const done = () => { if (!unlocked && c0.state === 'running') { unlocked = true; subs.forEach((f) => f()); } };
   if (c0.state !== 'running') void c0.resume().then(done, () => {}); else done();
-  if (!eng) {
-    void import('./engine').then((m) => {
-      eng = m;
-      m.init(c0);
-      m.setEnabled(on);
-      m.play(scene);
-    });
-  }
+  begin(Engine, c0);
 }
 
 // Gestures that count for sound: the release of a touch, a click, a key. (A touch's start does not,
 // and an audio context made there stays silent on iPhone.)
-const unlock = () => { if (!unlocked || ctx?.state !== 'running') start(); };
+const unlock = () => { if (!unlocked || !eng || ctx?.state !== 'running') start(); };
 for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) document.addEventListener(ev, unlock, { capture: true });
 document.addEventListener('visibilitychange', () => {
   const hidden = document.visibilityState === 'hidden';
