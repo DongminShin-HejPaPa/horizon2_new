@@ -52,13 +52,16 @@
 .ng-foot .btn { white-space: nowrap; }
 .ng > :not(.ng-art) { position: relative; z-index: 1; }
 .ng-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 40%; z-index: 0; animation: art-in .8s var(--ease); pointer-events: none; }
-.ng.has-art::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgba(236,224,195,.25), rgba(236,224,195,.1) 35%, rgba(236,224,195,.55) 60%); }
-.ng.has-art .ng-head { color: var(--paper-hi); text-shadow: 0 1px 3px rgba(26,19,12,.8); }
-.ng.has-art .ng-head .h-sub { color: rgba(245,236,215,.85); }
+.ng.has-art::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(rgba(26,19,12,.38), rgba(26,19,12,0) 22%); }
+.ng.has-art .ng-head { color: var(--paper-hi); text-shadow: 0 1px 3px rgba(26,19,12,.85); }
+.ng.has-art .ng-head .h-sub { color: rgba(245,236,215,.9); }
 .ng.has-art .ng-head .icon-btn { background: rgba(239,229,204,.8); }
-.ng.has-art .ng-pick { background: rgba(245,236,215,.78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.ng.has-art .ng-pick.on { background: rgba(42,32,23,.88); }
-.ng.has-art .ng-detail { background: rgba(245,236,215,.86); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 8px 28px rgba(0,0,0,.35); }
+/* frosted parchment: the painting glows through, blurred enough that the text keeps a calm ground */
+.ng.has-art .ng-pick { background: rgba(245,236,215,.5); border-color: rgba(122,98,72,.45); -webkit-backdrop-filter: blur(4px) saturate(1.1); backdrop-filter: blur(4px) saturate(1.1); }
+.ng.has-art .ng-pick.on { background: rgba(42,32,23,.8); border-color: rgba(42,32,23,.8); }
+.ng.has-art .ng-detail { background: linear-gradient(100deg, rgba(245,236,215,.66), rgba(245,236,215,.5) 70%, rgba(245,236,215,.4)); border-color: rgba(122,98,72,.5); -webkit-backdrop-filter: blur(5px) saturate(1.15); backdrop-filter: blur(5px) saturate(1.15); box-shadow: 0 8px 28px rgba(0,0,0,.3); }
+.ng.has-art .ng-foot { border-top-color: rgba(122,98,72,.35); }
+.ng.has-art .meter { background: rgba(42,32,23,.18); }
 .ng-foot { padding: .55rem 1rem; border-top: 1px solid var(--rule-lt); display: flex; justify-content: flex-end; }
 
 /* ================= Port ================= */
