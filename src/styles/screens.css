@@ -6,6 +6,9 @@
     radial-gradient(60% 80% at 28% 50%, rgba(239,229,204,.78), rgba(239,229,204,.35) 55%, rgba(34,26,18,.0) 80%),
     linear-gradient(90deg, rgba(34,26,18,.0) 60%, rgba(34,26,18,.35));
 }
+.title-art { object-fit: cover; object-position: 60% 40%; animation: art-in 1.4s var(--ease); }
+/* over a painting the veil keeps only a soft parchment glow behind the title */
+.title-veil.on-art { background: radial-gradient(55% 85% at 26% 50%, rgba(239,229,204,.82), rgba(239,229,204,.5) 50%, rgba(239,229,204,0) 78%), linear-gradient(90deg, rgba(34,26,18,0) 60%, rgba(34,26,18,.25)); }
 .title-card {
   position: absolute; left: calc(var(--sl) + 6vw); top: 50%; transform: translateY(-50%);
   display: flex; flex-direction: column; gap: 1.6rem; width: min(24rem, 46vw);
@@ -46,6 +49,16 @@
 .ng-stat > b { min-width: 2.2em; text-align: right; }
 .stat-hint { width: 7.5em; text-align: right; }
 .ng-foot .btn { white-space: nowrap; }
+.ng { position: relative; }
+.ng > :not(.ng-art) { position: relative; z-index: 1; }
+.ng-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 40%; z-index: 0; animation: art-in .8s var(--ease); pointer-events: none; }
+.ng.has-art::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgba(236,224,195,.25), rgba(236,224,195,.1) 35%, rgba(236,224,195,.55) 60%); }
+.ng.has-art .ng-head { color: var(--paper-hi); text-shadow: 0 1px 3px rgba(26,19,12,.8); }
+.ng.has-art .ng-head .h-sub { color: rgba(245,236,215,.85); }
+.ng.has-art .ng-head .icon-btn { background: rgba(239,229,204,.8); }
+.ng.has-art .ng-pick { background: rgba(245,236,215,.78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ng.has-art .ng-pick.on { background: rgba(42,32,23,.88); }
+.ng.has-art .ng-detail { background: rgba(245,236,215,.86); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 8px 28px rgba(0,0,0,.35); }
 .ng-foot { padding: .55rem 1rem; border-top: 1px solid var(--rule-lt); display: flex; justify-content: flex-end; }
 
 /* ================= Port ================= */

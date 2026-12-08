@@ -8,6 +8,8 @@ import { paperNoise } from '../map/render';
 import { Icon } from '../ui/kit/Icon';
 import { Duel } from './Duel';
 import { setScene } from '../audio';
+import { sceneArt } from '../ui/kit/art';
+import { regionAt } from '../game/rules';
 
 function useBattle() {
   const [, set] = useState(0);
@@ -28,7 +30,12 @@ export default function BattleScreen() {
     const c = cv.current!;
     const ctx = c.getContext('2d')!;
     let raf = 0, alive_ = true;
+    let sea: HTMLImageElement | null = null;
     const pat = ctx.createPattern(paperNoise(), 'repeat');
+    // the sea the fight is on: the Mediterranean, the open ocean or tropical water (drawn when its picture has loaded)
+    const r0 = regionAt(G.at.lon, G.at.lat);
+    const seaUrl = sceneArt(r0 === 2 || r0 === 3 ? 'sea-med' : Math.abs(G.at.lat) < 24 ? 'sea-tropic' : 'sea-ocean');
+    if (seaUrl) { const im = new Image(); im.decoding = 'async'; im.onload = () => { sea = im; }; im.src = seaUrl; }
     const resize = () => {
       const r = c.getBoundingClientRect();
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -40,7 +47,7 @@ export default function BattleScreen() {
     window.addEventListener('resize', resize);
     const loop = (t: number) => {
       if (!alive_) return;
-      draw(ctx, geo.current, t, pat, tref.current);
+      draw(ctx, geo.current, t, pat, tref.current, sea);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -175,12 +182,19 @@ function UnitCard({ u, label }: { u: Unit; label: string }) {
 }
 
 // ------------------------------------------------------------------
-function draw(ctx: CanvasRenderingContext2D, g: { cell: number; ox: number; oy: number; w: number; h: number; dpr: number }, t: number, pat: CanvasPattern | null, target: number | null) {
+function draw(ctx: CanvasRenderingContext2D, g: { cell: number; ox: number; oy: number; w: number; h: number; dpr: number }, t: number, pat: CanvasPattern | null, target: number | null, sea: HTMLImageElement | null) {
   if (!B) return;
   const { cell, ox, oy, w, h, dpr } = g;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#c3cab3';
   ctx.fillRect(0, 0, w, h);
+  if (sea) {
+    // cover the field, drifting very slowly so the water seems to move; a pale wash keeps the ships readable
+    const k = Math.max(w / sea.width, h / sea.height) * 1.06;
+    const dx = (w - sea.width * k) / 2 + Math.sin(t / 9000) * w * 0.012, dy = (h - sea.height * k) / 2 + Math.cos(t / 11000) * h * 0.012;
+    ctx.drawImage(sea, dx, dy, sea.width * k, sea.height * k);
+    ctx.fillStyle = 'rgba(214,220,200,.28)'; ctx.fillRect(0, 0, w, h);
+  }
   // swell lines
   ctx.strokeStyle = 'rgba(52,70,60,.16)'; ctx.lineWidth = 1;
   for (let y = 10; y < h; y += 18) {

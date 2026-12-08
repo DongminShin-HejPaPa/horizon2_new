@@ -12,11 +12,15 @@ import { save } from '../../game/save';
 import { Crest } from '../kit/Crest';
 import { Portrait } from '../kit/Portrait';
 import { Icon } from '../kit/Icon';
+import { sceneArt, warm } from '../kit/art';
 
 export function NewGame() {
   const [sel, setSel] = useState<HeroId>('elena');
   const h = HEROES.find((x) => x.id === sel)!;
   useEffect(() => setScene('title'), []);
+  // all three paintings are fetched as the page opens, so switching captains cross-fades at once
+  useEffect(() => { for (const x of HEROES) warm(sceneArt(`hero-${x.id}`)); }, []);
+  const art = sceneArt(`hero-${sel}`);
   const start = () => {
     newGame(sel);
     save();
@@ -24,7 +28,8 @@ export function NewGame() {
     openModal('scene', prologue());
   };
   return (
-    <div class="screen paper ng">
+    <div class={`screen paper ng${art ? ' has-art' : ''}`}>
+      {art && <img class="ng-art" key={art} src={art} alt="" decoding="async" />}
       <header class="ng-head">
         <button class="icon-btn" onClick={() => setUI({ screen: 'title' })} aria-label="뒤로"><Icon name="back" /></button>
         <div>

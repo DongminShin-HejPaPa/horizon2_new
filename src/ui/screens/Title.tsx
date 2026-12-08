@@ -8,6 +8,7 @@ import { fmt } from '../../game/rules';
 import { claim, cloudOn, useCloud } from '../../game/cloud';
 import { CaptainForm, statusText } from '../cloud/Captain';
 import { needsTap, setMusic, setScene, start as startMusic, useMusic } from '../../audio';
+import { sceneArt } from '../kit/art';
 
 export function goFullscreen() {
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -34,6 +35,17 @@ export function Title() {
   const [tapped, setTapped] = useState(false);
   const gate = needsTap() && !tapped;
   useEffect(() => setScene('title'), []);
+  // the title painting is fetched after the first frame, so the screen appears at once; the moving chart stays
+  // underneath until the picture has faded in, then stops drawing
+  const titleArt = sceneArt('title');
+  const [art, setArt] = useState<'none' | 'in' | 'shown'>('none');
+  useEffect(() => {
+    if (!titleArt) return;
+    let alive = true;
+    const go = () => { const im = new Image(); im.decoding = 'async'; im.onload = () => { if (alive) { setArt('in'); setTimeout(() => alive && setArt('shown'), 1400); } }; im.src = titleArt; };
+    const id = 'requestIdleCallback' in window ? (window as unknown as { requestIdleCallback: (f: () => void, o: object) => number }).requestIdleCallback(go, { timeout: 600 }) : setTimeout(go, 200);
+    return () => { alive = false; void id; };
+  }, []);
 
   const cont = () => {
     goFullscreen();
@@ -51,8 +63,9 @@ export function Title() {
 
   return (
     <div class="screen title-screen">
-      <MapView mode="title" />
-      <div class="fill title-veil" />
+      {art !== 'shown' && <MapView mode="title" />}
+      {art !== 'none' && <img class="fill title-art" src={titleArt} alt="" />}
+      <div class={`fill title-veil${art !== 'none' ? ' on-art' : ''}`} />
       <div class={`title-card ${askName ? 'asking' : ''}`}>
         <div class="title-mark">
           <div class="fellsc title-latin">Chronica · Ultra · Horizontem</div>
