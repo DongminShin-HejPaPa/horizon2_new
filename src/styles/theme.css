@@ -40,9 +40,10 @@ body {
   -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
   touch-action: manipulation; overflow: hidden; position: fixed; inset: 0;
 }
-#app { position: fixed; inset: 0; overflow: hidden; }
-/* measured in src/viewport.ts: the window's real height, which iPhone does not always give a fixed layer */
-#app.sized { bottom: auto; height: var(--app-h); }
+/* The game sits inside the body, not as a fixed layer of its own: on iPhone a fixed, clipping layer can keep
+   the height the screen had before the status bar went away (the bottom 60-odd points stayed dark while the body
+   behind it was full height). Each screen clips itself. */
+#app { position: absolute; inset: 0; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 button:disabled { cursor: default; }
 input { font: inherit; }

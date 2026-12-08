@@ -1,7 +1,7 @@
-// Keeps the game exactly the size of the screen. iPhone sometimes lays a full-screen fixed layer out at a stale
-// height (a dark band under the game until you leave and return): at launch of a home-screen app, after the
-// toolbars hide or after a turn. The height is measured here, from every source that may be right, and given
-// to #app; it is measured again after turns, toolbar changes, returns to the page and the first touches.
+// Watches the screen size. On iPhone a home-screen app could show a dark band under the game (as tall as the
+// status bar in portrait) after launch or a turn: the game's layer kept a stale clip. The game is no longer a
+// fixed layer of its own (theme.css); here its layer is also rebuilt after every size change, and the sizes the
+// phone reports are kept for the screen-info box.
 const app = document.getElementById('app')!;
 const iosApp = (navigator as Navigator & { standalone?: boolean }).standalone === true; // home-screen app on iPhone
 let last = 0;
@@ -46,9 +46,12 @@ function measure() {
   if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
   const h = height();
   if (!h || h === last) return;
+  const first = !last;
   last = h;
-  document.documentElement.style.setProperty('--app-h', `${h}px`);
-  app.classList.add('sized');
+  if (first) return;
+  // a fresh compositing layer for the game: drops any clip kept from the old size
+  app.style.transform = 'translateZ(0)';
+  requestAnimationFrame(() => requestAnimationFrame(() => { app.style.transform = ''; }));
   // canvases size themselves on window resize; a toolbar change alone does not always send one
   window.dispatchEvent(new Event('resize'));
 }
