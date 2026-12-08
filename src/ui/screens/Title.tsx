@@ -119,8 +119,10 @@ export function Title() {
       <button class="title-sound icon-btn" onClick={() => setMusic(!music)} aria-label={music ? '음악 끄기' : '음악 켜기'}>
         <Icon name={music ? 'sound' : 'mute'} />
       </button>
-      <div class="title-foot fell">Mare incognitum · 미지의 바다가 기다린다</div>
-      <div class="title-edition num" title="최근 업데이트">Editio {__EDITION__.time}{__EDITION__.commit && ` · ${__EDITION__.commit}`}</div>
+      <div class="title-foot">
+        <span class="fell">Mare incognitum · 미지의 바다가 기다린다</span>
+        <span class="title-edition" title="최근 업데이트">Editio {__EDITION__.time}{__EDITION__.commit && ` · ${__EDITION__.commit}`}</span>
+      </div>
     </div>
   );
 }
