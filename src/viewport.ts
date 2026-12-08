@@ -15,6 +15,33 @@ function height() {
   }
   return Math.round(h);
 }
+/** For the screen-info box (menu, or five taps on the edition line): every size the phone reports. */
+export function viewportInfo() {
+  const vv = window.visualViewport;
+  const r = (el: Element | null) => { if (!el) return '-'; const b = el.getBoundingClientRect(); return `${Math.round(b.width)}×${Math.round(b.height)} @${Math.round(b.top)}`; };
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden';
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const safe = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map((x) => Math.round(parseFloat(x))).join('/');
+  probe.remove();
+  const bottom = document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 2);
+  const deep = document.elementFromPoint(window.innerWidth / 2, height() - 2);
+  const name = (el: Element | null) => (el ? (el.id || el.className || el.tagName).toString().slice(0, 30) : 'none');
+  return [
+    `inner ${window.innerWidth}×${window.innerHeight}  outer ${window.outerWidth}×${window.outerHeight}`,
+    `visual ${vv ? `${Math.round(vv.width)}×${Math.round(vv.height)} top ${Math.round(vv.offsetTop)} scale ${vv.scale}` : '-'}`,
+    `screen ${screen.width}×${screen.height}  dpr ${devicePixelRatio}  ${screen.orientation?.type ?? ''}`,
+    `html ${document.documentElement.clientWidth}×${document.documentElement.clientHeight}  body ${r(document.body)}`,
+    `app ${r(app)}  set ${last}  screen-el ${r(document.querySelector('.screen'))}`,
+    `safe t/r/b/l ${safe}  standalone ${iosApp}  display ${['fullscreen', 'standalone', 'minimal-ui', 'browser'].find((m) => matchMedia(`(display-mode: ${m})`).matches) ?? '?'}`,
+    `bottom edge: ${name(bottom)} | at ${height() - 2}: ${name(deep)}  scroll ${window.scrollX},${window.scrollY}`,
+    navigator.userAgent.replace(/.*?\(/, '(').slice(0, 90),
+  ].join('\n');
+}
+/** Measure again now (the "다시 맞추기" button). */
+export function refit() { last = 0; settle(); }
+
 function measure() {
   if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
   const h = height();

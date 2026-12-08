@@ -10,6 +10,7 @@ import { DISCOVERY } from '../../game/data/discoveries';
 import { SHIP } from '../../game/data/ships';
 import { NATIONS, TITLES, COURTS, titleName } from '../../game/data/world';
 import { sceneArt, warm } from '../kit/art';
+import { refit, viewportInfo } from '../../viewport';
 import { HERO } from '../../game/data/people';
 import { GOOD } from '../../game/data/goods';
 import type { SeaEvent } from '../../game/systems/events';
@@ -47,6 +48,7 @@ function modalFor(m: { kind: string; data?: unknown }) {
     case 'encounter': case 'fleet': return <FleetModal id={(m.data as { id: number }).id} approach={m.kind === 'encounter'} />;
     case 'discovery': return <DiscoveryModal id={(m.data as { id: string }).id} />;
     case 'scene': return <SceneModal s={m.data as Scene} />;
+    case 'diag': return <DiagModal />;
     case 'title': return <TitleModal rank={(m.data as { rank: number }).rank} />;
     case 'report': return <ReportModal r={m.data as { gold: number; fame: number; list: { name: string }[] }} />;
     case 'expfail': return <Modal sub="Expeditio" title="빈손의 귀환" onClose={closeModal} foot={<button class="btn" onClick={closeModal}>확인</button>}><p class="serif">탐사대는 {(m.data as { days: number }).days}일 동안 헤맨 끝에 아무것도 찾지 못하고 돌아왔다. 학식이 높은 항해사가 있다면 성공 확률이 오른다.</p></Modal>;
@@ -196,6 +198,20 @@ function DiscoveryModal({ id }: { id: string }) {
         <p class="serif event-text f1">{d.desc}</p>
       </div>
       <p class="small muted">본국 항구의 총독부나 궁정에 보고하면 {fmt(d.reward)} 두카트와 명성을 받는다.</p>
+    </Modal>
+  );
+}
+
+/** Every size the phone reports, to find out why the game sometimes does not reach the bottom of the screen. */
+function DiagModal() {
+  const [text, setText] = useState(viewportInfo());
+  return (
+    <Modal sub="Mensura" title="화면 정보" onClose={closeModal} foot={<>
+      <button class="btn ghost" onClick={() => { refit(); setTimeout(() => setText(viewportInfo()), 700); }}>높이 다시 맞추기</button>
+      <button class="btn" onClick={closeModal}>닫기</button>
+    </>}>
+      <p class="tiny muted serif" style="margin:0 0 .4rem">화면 아래에 빈 띠가 보일 때 이 창을 열어 캡처해 보내 주세요. 원인을 찾는 데 씁니다.</p>
+      <pre class="diag">{text}</pre>
     </Modal>
   );
 }

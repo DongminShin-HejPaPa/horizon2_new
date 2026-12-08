@@ -251,6 +251,7 @@ function Menu() {
     <div class="menu-list">
       <button class="btn ghost" onClick={() => { save(); toast('항해 기록을 저장했다.', 'good'); }}><Icon name="save" /> 지금 저장</button>
       <button class="btn ghost" onClick={goFullscreen}><Icon name="expand" /> 전체 화면</button>
+      <button class="btn ghost" onClick={() => openModal('diag')}><Icon name="info" /> 화면 정보</button>
       <button class="btn ghost" onClick={() => setMusic(!music)}><Icon name={music ? 'sound' : 'mute'} /> 음악 {music ? '끄기' : '켜기'}</button>
       <button class="btn ghost" onClick={() => { save(); setUI({ screen: 'title', panel: null }); }}><Icon name="back" /> 저장하고 타이틀로</button>
       {!confirm ? <button class="btn ghost" onClick={() => setConfirm(true)}><Icon name="close" /> 기록 지우고 새로 시작</button> : (

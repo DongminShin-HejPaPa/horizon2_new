@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { MapView } from '../MapView';
-import { setUI, toast } from '../../game/store';
+import { setUI, toast, openModal } from '../../game/store';
 import { hasSave, load, saveInfo } from '../../game/save';
 import { G } from '../../game/store';
 import { Icon } from '../kit/Icon';
@@ -22,7 +22,8 @@ export function goFullscreen() {
   } catch { /* not supported */ }
 }
 
-let skipped = false; // "나중에 하기" holds for this visit only
+let skipped = false;
+let taps = 0; // five taps on the edition line open the screen-info box // "나중에 하기" holds for this visit only
 
 export function Title() {
   const { profile, status } = useCloud(); // re-renders when the cloud brings in another device's voyage
@@ -130,7 +131,7 @@ export function Title() {
       </button>
       <div class="title-foot">
         <span class="fell">Mare incognitum · 미지의 바다가 기다린다</span>
-        <span class="title-edition" title="최근 업데이트">Editio {__EDITION__.time}{__EDITION__.commit && ` · ${__EDITION__.commit}`}</span>
+        <span class="title-edition" title="최근 업데이트" onClick={(e) => { e.stopPropagation(); if (++taps >= 5) { taps = 0; openModal('diag'); } }}>Editio {__EDITION__.time}{__EDITION__.commit && ` · ${__EDITION__.commit}`}</span>
       </div>
     </div>
   );
