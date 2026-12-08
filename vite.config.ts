@@ -1,5 +1,16 @@
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
+import { execSync } from 'node:child_process';
+
+/** Which edition this is, for the title screen: the commit and its time in Korea (the build time if git is absent). */
+function edition() {
+  const git = (cmd: string) => { try { return execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
+  const commit = git('git rev-parse --short=7 HEAD');
+  const when = new Date(git('git log -1 --format=%cI') || Date.now());
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(when).map((x) => [x.type, x.value]));
+  return { commit, time: `${p.year}.${p.month}.${p.day} ${p.hour}:${p.minute}` };
+}
 
 /** Every browser that runs this game reads woff2: drop the woff fallbacks from the font CSS
  *  so the render-blocking stylesheet stays small and the legacy files are never emitted. */
@@ -35,6 +46,7 @@ function artifactHost(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [mode === 'artifact' ? artifactHost() : woff2Only(), preact()],
+  define: { __EDITION__: JSON.stringify(edition()) },
   publicDir: mode === 'artifact' ? false : 'public',
   build: {
     target: 'es2020',
