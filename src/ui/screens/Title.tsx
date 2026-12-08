@@ -9,6 +9,8 @@ import { claim, cloudOn, useCloud } from '../../game/cloud';
 import { CaptainForm, statusText } from '../cloud/Captain';
 import { needsTap, setMusic, setScene, start as startMusic, useMusic } from '../../audio';
 import { sceneArt } from '../kit/art';
+import { useUpdate } from '../../update';
+import { startUpdate } from '../Update';
 
 export function goFullscreen() {
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -31,6 +33,7 @@ export function Title() {
   const saved = hasSave() && !!info;
   const askName = cloudOn && !profile && !skipped;
   const music = useMusic();
+  const { pending } = useUpdate();
   // browsers allow sound only after a tap: the first screen asks for one, so the music begins with the title
   const [tapped, setTapped] = useState(false);
   const gate = needsTap() && !tapped;
@@ -83,8 +86,14 @@ export function Title() {
           <CaptainForm onDone={() => refresh((v) => v + 1)} onSkip={() => { skipped = true; refresh((v) => v + 1); }} />
         ) : (
           <div class="title-actions">
+            {pending && (
+              <button class="btn red lg block stack" onClick={startUpdate}>
+                <span>새 버전 받기</span>
+                <span class="title-save">새 항해 일지가 도착했습니다 · {pending.time}</span>
+              </button>
+            )}
             {saved && !confirmNew && (
-              <button class="btn lg block" onClick={cont}>
+              <button class="btn lg block stack" onClick={cont}>
                 <span>이어서 항해</span>
                 <span class="title-save">{info!.hero} · {info!.date} · {info!.where} · {fmt(info!.gold)}</span>
               </button>
@@ -115,7 +124,7 @@ export function Title() {
           </div>
         )}
       </div>
-      {gate && <button class="fill title-gate-hit" aria-label="시작" onClick={() => { startMusic(); setTapped(true); }} />}
+      {gate && <button class="fill title-gate-hit" aria-label="시작" onClick={() => { startMusic(); setTapped(true); if (pending) startUpdate(); }} />}
       <button class="title-sound icon-btn" onClick={() => setMusic(!music)} aria-label={music ? '음악 끄기' : '음악 켜기'}>
         <Icon name={music ? 'sound' : 'mute'} />
       </button>

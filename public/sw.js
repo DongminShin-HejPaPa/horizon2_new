@@ -1,4 +1,5 @@
 // Offline cache: network-first for pages, cache-first for hashed assets and fonts.
+// version.json is never cached: the app asks it whether a new version is out (src/update.ts).
 const CACHE = 'horizon-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -15,19 +16,22 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/version.json')) return; // straight to the network
 
   if (req.mode === 'navigate') {
+    // the page is checked with the server every time; offline, the last copy (kept without its ?v=) is used
+    const key = new Request(url.origin + url.pathname);
     e.respondWith(
-      fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./'))),
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); } return res; })
+        .catch(() => caches.match(key).then((r) => r || caches.match('./'))),
     );
     return;
   }
 
   e.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      if (res.ok && !url.search) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
     })),
   );

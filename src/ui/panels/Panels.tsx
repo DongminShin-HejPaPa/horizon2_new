@@ -203,7 +203,7 @@ function Log() {
       </div>
       {tab === 'log' && (
         <div class="logbook">
-          {g.log.map((l, i) => <div key={i} class={`lg lg-${l.k ?? ''}`}><span class="num tiny muted">{fmtDateShort(l.d)}</span><span class="serif">{l.t}</span></div>)}
+          {g.log.map((l, i) => <div key={i} class={`log-row log-${l.k ?? ''}`}><span class="num tiny muted">{fmtDateShort(l.d)}</span><span class="serif">{l.t}</span></div>)}
         </div>
       )}
       {tab === 'quest' && (g.quests.length ? g.quests.map((q) => <QuestCard key={q.id} q={q}><span class="chip">{PORT[q.from].name}</span></QuestCard>) : <p class="small muted serif">진행 중인 의뢰가 없다. 큰 항구의 상관에서 의뢰를 받을 수 있다.</p>)}

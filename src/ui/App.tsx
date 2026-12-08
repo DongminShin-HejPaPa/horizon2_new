@@ -6,6 +6,7 @@ import { PortScreen } from './screens/Port';
 import { SeaScreen } from './screens/Sea';
 import { Modals } from './modals/Modals';
 import { Panels } from './panels/Panels';
+import { UpdateNotice, UpdateScreen } from './Update';
 
 const BattleScreen = lazy(() => import('../battle/BattleScreen'));
 
@@ -25,6 +26,8 @@ export function App() {
       {ui.screen === 'battle' && <Suspense fallback={<div class="screen paper center"><span class="h-sub">전열을 가다듬는 중…</span></div>}><BattleScreen /></Suspense>}
       {ui.panel && <Panels />}
       <Modals />
+      <UpdateNotice />
+      <UpdateScreen />
       <div class="toast-wrap">
         {ui.toasts.map((t) => <div key={t.id} class={`toast ${t.tone ?? ''}`}>{t.text}</div>)}
       </div>

@@ -1,4 +1,5 @@
 import './viewport';
+import './update';
 import { render } from 'preact';
 import '@fontsource/nanum-myeongjo/400.css';
 import '@fontsource/nanum-myeongjo/800.css';

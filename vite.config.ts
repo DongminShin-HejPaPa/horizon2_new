@@ -43,10 +43,16 @@ function artifactHost(): Plugin {
   };
 }
 
+const EDITION = edition();
+/** version.json beside the page: the app compares it with its own edition to find a new version. */
+function versionFile(): Plugin {
+  return { name: 'version-file', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(EDITION) }); } };
+}
+
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [mode === 'artifact' ? artifactHost() : woff2Only(), preact()],
-  define: { __EDITION__: JSON.stringify(edition()) },
+  plugins: [mode === 'artifact' ? artifactHost() : woff2Only(), preact(), ...(mode === 'artifact' ? [] : [versionFile()])],
+  define: { __EDITION__: JSON.stringify(EDITION) },
   publicDir: mode === 'artifact' ? false : 'public',
   build: {
     target: 'es2020',
