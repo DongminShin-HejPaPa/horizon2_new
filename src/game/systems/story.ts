@@ -19,8 +19,9 @@ import { reveal } from './fog';
 /** Thomas's monthly patronage from the Crown. */
 export const PATRON = 300;
 
-export interface Line { who: string | null; text: string }
-export interface Scene { title: string; latin: string; lines: Line[]; ending?: boolean }
+/** art: a painted backdrop (src/assets/scenes/<art>.webp) shown from this line on. */
+export interface Line { who: string | null; text: string; art?: string }
+export interface Scene { title: string; latin: string; lines: Line[]; ending?: boolean; art?: string }
 export interface Target { lon: number; lat: number; label: string; port?: string; fleet?: number }
 
 interface Step {
@@ -146,7 +147,7 @@ const ELENA: Chapter[] = [
           { who: '엘레나', text: '…반드시 갚겠어요. 이자까지 전부. 그리고 이 집 문턱은 다시 넘지 마세요.' },
         ] });
       }
-      beat('offer', debt > 0 && debt <= 10000 && at('venice'), () => ({ title: '제노바에서 온 제안', latin: 'Oblatio', lines: [
+      beat('offer', debt > 0 && debt <= 10000 && at('venice'), () => ({ title: '제노바에서 온 제안', latin: 'Oblatio', art: 'el-offer', lines: [
         { who: null, text: '은행을 나서는 길, 금실 망토를 두른 사내가 로레단 저택 앞 계단에 서 있었다. 제노바 카르보네 상회의 당주, 오타비오 카르보네다.' },
         { who: '카르보네', text: '빚을 절반이나 갚으셨다니 놀랍소. 아버님도 셈이 빠른 분이었지.' },
         { who: '카르보네', text: '남은 빚은 깨끗이 잊어 드리겠소. 그 대신 로레단 상회의 표식과 리알토의 창고를 우리 상회에 넘기시오. 아가씨는 편히 사시면 되오.' },
@@ -157,7 +158,7 @@ const ELENA: Chapter[] = [
     },
     done: () => num('debt') <= 0,
     finish: () => { addFame('trade', 150); },
-    scene: () => ({ title: '빚을 갚은 날', latin: 'Debitum Solutum', lines: [
+    scene: () => ({ title: '빚을 갚은 날', latin: 'Debitum Solutum', art: 'el-bank', lines: [
       { who: null, text: '은행 창구에서 마지막 금화가 저울에 올랐다. 서기가 장부에 굵은 줄을 긋는다.' },
       { who: '서기', text: '채권자 카르보네 상회에 전액 상환. 그리고… 담보로 묶여 있던 상자를 돌려드립니다. 고 마르코 로레단 님의 봉인입니다.' },
       { who: '조반니', text: '주인어른의 항해 장부군요. 빚 때문에 은행 금고에 잠겨 있었습니다.' },
@@ -611,10 +612,10 @@ export function prologue(): Scene {
   if (G.hero === 'elena') return {
     title: '서장 · 석호의 아침', latin: 'Venetiae, MDXXII',
     lines: [
-      { who: null, text: '1522년 봄, 베네치아. 안개 낀 운하 위로 종소리가 번진다.' },
+      { who: null, text: '1522년 봄, 베네치아. 안개 낀 운하 위로 종소리가 번진다.', art: 'el-canal' },
       { who: null, text: '3년 전, 로레단 가의 선단은 향료의 길을 찾아 떠났다가 카보베르데 남쪽 바다에서 사라졌다. 사람들은 폭풍이었다고 했다.' },
-      { who: '조반니', text: '아가씨, 채권단이 다녀갔습니다. 제노바의 카르보네 상회가 주인어른의 빚 문서를 모두 사들였답니다. 이만 두카트, 1524년이 끝나기 전에 갚지 못하면 저택과 상호를 넘기라는군요.' },
-      { who: '엘레나', text: '아버지의 선단은 바다에 잠겼고, 남은 건 저 낡은 코그 한 척뿐이네요.' },
+      { who: '조반니', art: 'el-study', text: '아가씨, 채권단이 다녀갔습니다. 제노바의 카르보네 상회가 주인어른의 빚 문서를 모두 사들였답니다. 이만 두카트, 1524년이 끝나기 전에 갚지 못하면 저택과 상호를 넘기라는군요.' },
+      { who: '엘레나', text: '아버지의 선단은 바다에 잠겼고, 남은 건 저 낡은 코그 한 척뿐이네요.', art: 'el-cog' },
       { who: '조반니', text: '코그는 느려도 짐은 많이 싣습니다. 싸게 사서 비싸게 파는 것, 로레단 가는 언제나 그렇게 일어섰지요.' },
       { who: '엘레나', text: '좋아요. 장부를 펴요, 조반니. 오늘부터 이 집의 운명은 바다 위에서 셈하겠어요.' },
       { who: null, text: '시장에서 물건을 사서 시세가 높은 항구에 팔아라. 산지에서 먼 지역일수록 값이 크게 뛴다. 지금 할 일은 왼쪽 위 문장(선장) 패널에서 언제든 볼 수 있다.' },

@@ -3,6 +3,7 @@ import { useGame, useUI, setUI } from '../../game/store';
 import { setScene, themeForPort } from '../../audio';
 import { PORT } from '../../game/data/ports';
 import { NATIONS, COURTS } from '../../game/data/world';
+import { portArt, roomArt } from '../kit/art';
 import { Icon } from '../kit/Icon';
 import { TopStats } from '../kit/TopStats';
 import { Market } from '../port/Market';
@@ -66,6 +67,7 @@ export function PortScreen() {
           ))}
         </nav>
         <main class="port-main">
+          <PortArt pid={p.id} facility={cur.id} />
           <div class="port-pane-head">
             <span class="h-title" style="font-size:1.1rem">{cur.name}</span>
             <span class="fell muted">{cur.latin}</span>
@@ -85,4 +87,23 @@ export function PortScreen() {
       </div>
     </div>
   );
+}
+
+/** Which of the four worlds a port's buildings belong to, for the engraved rooms behind each facility. */
+export function zoneOf(pid: string): 'eu' | 'isl' | 'asia' | 'nw' {
+  const p = PORT[pid];
+  if (p.region >= 11) return 'nw';
+  if (p.region >= 7) return 'asia';
+  if (p.nation === 'OTT' || (p.region >= 5 && p.region <= 6) || ['북아프리카', '이집트', '레반트', '사헬'].includes(p.culture)) return 'isl';
+  return 'eu';
+}
+
+/** An engraving pressed into the parchment: the port's own view at the quay, the room's (or, failing that, a faint
+ *  view of the port) behind the other facilities. Ink only, so the paper shows through; it fades where the text sits. */
+function PortArt({ pid, facility }: { pid: string; facility: string }) {
+  const room = facility === 'harbor' ? undefined : roomArt(`${zoneOf(pid)}-${facility}`);
+  const url = room ?? portArt(pid);
+  if (!url) return null;
+  const strong = facility === 'harbor' || !!room;
+  return <div class={`port-art${strong ? ' strong' : ''}`} key={url} style={`background-image:url(${url})`} aria-hidden="true" />;
 }

@@ -9,6 +9,7 @@ import { PORT } from '../../game/data/ports';
 import { DISCOVERY } from '../../game/data/discoveries';
 import { SHIP } from '../../game/data/ships';
 import { NATIONS, TITLES, COURTS, titleName } from '../../game/data/world';
+import { sceneArt, warm } from '../kit/art';
 import { HERO } from '../../game/data/people';
 import { GOOD } from '../../game/data/goods';
 import type { SeaEvent } from '../../game/systems/events';
@@ -191,9 +192,17 @@ function DiscoveryModal({ id }: { id: string }) {
   );
 }
 
+/** The backdrop in force at line i: the last one named at or before it, else the scene's own. */
+function artAt(s: Scene, i: number) {
+  for (let k = i; k >= 0; k--) if (s.lines[k].art) return sceneArt(s.lines[k].art);
+  return sceneArt(s.art);
+}
+
 function SceneModal({ s }: { s: Scene }) {
   const [i, setI] = useState(0);
   const line = s.lines[i];
+  const art = artAt(s, i);
+  useEffect(() => { warm(art); warm(artAt(s, i + 1 < s.lines.length ? i + 1 : i)); }, [s, i]);
   // the three captains speak with their seals; everyone else with a monogram
   const seal = (who: string) => (Object.keys(HERO) as (keyof typeof HERO)[]).find((id) => HERO[id].name.split(' ')[0] === who);
   const next = () => {
@@ -201,7 +210,8 @@ function SceneModal({ s }: { s: Scene }) {
     else { closeModal(); if (s.ending) openModal('ending'); }
   };
   return (
-    <div class="scrim scene-scrim" onClick={next}>
+    <div class={`scrim scene-scrim${art ? ' has-art' : ''}`} onClick={next}>
+      {art && <img class="scene-art" key={art} src={art} alt="" decoding="async" />}
       <div class="scene paper frame corners" onClick={(e) => { e.stopPropagation(); next(); }}>
         <div class="scene-head">
           <span class="h-sub">{s.latin}</span>

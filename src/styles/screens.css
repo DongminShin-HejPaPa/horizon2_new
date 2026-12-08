@@ -74,6 +74,11 @@
 .port-pane-head { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .45rem; min-width: 0; }
 .port-desc { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
 .port-pane { flex: 1; min-height: 0; position: relative; }
+.port-main { position: relative; }
+.port-main > :not(.port-art) { position: relative; z-index: 1; }
+/* the port's engraving, printed in ink onto the parchment behind the facility */
+.port-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: center 35% / cover no-repeat; mix-blend-mode: multiply; opacity: .13; animation: fade .6s; -webkit-mask-image: linear-gradient(rgba(0,0,0,.9), rgba(0,0,0,.55) 55%, rgba(0,0,0,.2)); mask-image: linear-gradient(rgba(0,0,0,.9), rgba(0,0,0,.55) 55%, rgba(0,0,0,.2)); }
+.port-art.strong { opacity: .3; }
 .empty { padding: 1.2rem .3rem; text-align: center; }
 
 /* market */
@@ -174,6 +179,12 @@ input.range::-moz-range-thumb { width: 18px; height: 18px; background: var(--pap
 .scene-text { margin: 0; font-size: 1.02rem; line-height: 1.75; animation: fade .35s; }
 .scene-text.narr { font-style: italic; color: var(--ink-2); padding: .2rem .4rem; }
 .scene-foot { display: flex; justify-content: space-between; margin-top: .5rem; }
+/* a painted backdrop fills the screen behind the dialogue; it eases in, and the next one cross-fades over it */
+.scene-scrim.has-art { background: #1a130c; }
+.scene-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; animation: art-in .9s var(--ease); pointer-events: none; }
+.scene-scrim.has-art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(26,19,12,0) 45%, rgba(26,19,12,.45) 100%); }
+.scene-scrim.has-art .scene { position: relative; z-index: 1; }
+@keyframes art-in { from { opacity: 0; transform: scale(1.025); } to { opacity: 1; transform: none; } }
 
 /* ================= panels ================= */
 .panel-wrap { position: absolute; inset: 0; z-index: 40; background: rgba(26,19,12,.35); animation: fade .15s; }
