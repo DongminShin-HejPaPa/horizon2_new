@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useGame, useUI, setUI } from '../../game/store';
 import { setScene, themeForPort } from '../../audio';
 import { PORT } from '../../game/data/ports';
@@ -38,6 +38,20 @@ export function PortScreen() {
   const ui = useUI();
   const pid = g?.at.port;
   useEffect(() => { if (pid) setScene(themeForPort(pid)); }, [pid]);
+  // on arrival the port's engraving is shown whole for a moment, with its name; a tap goes straight in.
+  // The eye beside the facility name shows it again.
+  const [view, setView] = useState<'arrive' | 'peek' | null>(null);
+  // (held back while a story scene or report is open, so the arrival is not spent unseen beneath it)
+  const owed = useRef<string | null>(null);
+  useEffect(() => { owed.current = pid && portArt(pid) ? pid : null; setView(null); }, [pid]);
+  const blocked = !!ui.modal;
+  useEffect(() => {
+    if (blocked || !owed.current || owed.current !== pid) return;
+    owed.current = null;
+    setView('arrive');
+    const t = setTimeout(() => setView((v) => (v === 'arrive' ? null : v)), 1600);
+    return () => { clearTimeout(t); setView((v) => (v === 'arrive' ? null : v)); };
+  }, [pid, blocked]);
   if (!g || !g.at.port) return null;
   const p = PORT[g.at.port];
   const fac = facilitiesFor(p.id);
@@ -72,6 +86,7 @@ export function PortScreen() {
             <span class="h-title" style="font-size:1.1rem">{cur.name}</span>
             <span class="fell muted">{cur.latin}</span>
             {cur.id === 'harbor' && <span class="port-desc serif muted">{p.desc}</span>}
+            {portArt(p.id) && <button class="icon-btn port-eye" aria-label="항구 풍경 보기" onClick={() => setView('peek')}><Icon name="eye" size="1.15rem" /></button>}
           </div>
           <div class="port-pane">
             {cur.id === 'market' && <Market pid={p.id} />}
@@ -85,6 +100,17 @@ export function PortScreen() {
           </div>
         </main>
       </div>
+      {view && (
+        <div class={`port-view${view === 'peek' ? ' peek' : ''}`} onClick={() => setView(null)}>
+          <div class="port-view-art" style={`background-image:url(${portArt(p.id)})`} />
+          <div class="port-view-name">
+            <span class="fell">{p.latin}</span>
+            <b class="serif">{p.name}</b>
+            <span class="port-view-meta">{p.nation ? NATIONS[p.nation].name : `${p.culture} · 독립 항구`}</span>
+          </div>
+          {view === 'peek' && <div class="port-view-hint">화면을 누르면 돌아갑니다</div>}
+        </div>
+      )}
     </div>
   );
 }

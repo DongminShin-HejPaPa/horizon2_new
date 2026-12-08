@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { setScene } from '../../audio';
 import { HEROES, STAT_NAMES } from '../../game/data/people';
 import { SHIP } from '../../game/data/ships';
@@ -21,6 +21,19 @@ export function NewGame() {
   // all three paintings are fetched as the page opens, so switching captains cross-fades at once
   useEffect(() => { for (const x of HEROES) warm(sceneArt(`hero-${x.id}`)); }, []);
   const art = sceneArt(`hero-${sel}`);
+  // each captain's painting is shown alone for a moment (the whole page on arrival, the description when you
+  // switch captains), then the page unfolds over it; a tap brings it at once. The eye shows the painting alone.
+  const [bare, setBare] = useState<'all' | 'detail' | null>(art ? 'all' : null);
+  const [peek, setPeek] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!art) return;
+    if (!first.current) setBare('detail');
+    const t = setTimeout(() => setBare(null), first.current ? 1100 : 800);
+    first.current = false;
+    return () => clearTimeout(t);
+  }, [sel]);
+  const unveil = () => { if (peek) setPeek(false); else if (bare) setBare(null); };
   const start = () => {
     newGame(sel);
     save();
@@ -28,15 +41,17 @@ export function NewGame() {
     openModal('scene', prologue());
   };
   return (
-    <div class={`screen paper ng${art ? ' has-art' : ''}`}>
+    <div class={`screen paper ng${art ? ' has-art' : ''}${peek ? ' bare-all' : bare ? ` bare-${bare}` : ''}`} onClickCapture={(e) => { if ((peek || bare === 'all') && !(e.target as HTMLElement).closest('.ng-eye')) { e.stopPropagation(); unveil(); } }} onClick={unveil}>
       {art && <img class="ng-art" key={art} src={art} alt="" decoding="async" />}
       <header class="ng-head">
         <button class="icon-btn" onClick={() => setUI({ screen: 'title' })} aria-label="뒤로"><Icon name="back" /></button>
-        <div>
+        <div class="f1">
           <div class="h-sub">Quis navigabit?</div>
           <div class="h-title">누구의 이야기로 항해하시겠습니까</div>
         </div>
+        {art && <button class="icon-btn ng-eye" aria-label={peek ? '돌아가기' : '그림만 보기'} onClick={(e) => { e.stopPropagation(); setPeek(!peek); }}><Icon name={peek ? 'scroll' : 'eye'} /></button>}
       </header>
+      {peek && <div class="ng-hint">화면을 누르면 돌아갑니다</div>}
       <div class="ng-body">
         <nav class="ng-list">
           {HEROES.map((x) => (
@@ -85,7 +100,7 @@ export function NewGame() {
             </div>
           </div>
           <div class="ng-foot">
-            <button class="btn red lg" onClick={start}>이 인물로 출항 <Icon name="next" /></button>
+            <button class="btn red lg" onClick={start}><span>이 인물로 출항</span><Icon name="next" /></button>
           </div>
         </section>
       </div>

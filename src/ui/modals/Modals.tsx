@@ -29,10 +29,18 @@ import { stopAuto } from '../../game/systems/traderoute';
 import { CheatModal } from '../cheat/Cheat';
 import { Portrait, hasPortrait, PAINTED } from '../kit/Portrait';
 
+// each opened modal is a fresh component: two scenes in a row must not share the line counter
+const modalIds = new WeakMap<object, number>();
+let modalSeq = 0;
 export function Modals() {
   const ui = useUI();
   const m = ui.modal;
   if (!m) return null;
+  let id = modalIds.get(m);
+  if (!id) { id = ++modalSeq; modalIds.set(m, id); }
+  return <Fragment key={id}>{modalFor(m)}</Fragment>;
+}
+function modalFor(m: { kind: string; data?: unknown }) {
   switch (m.kind) {
     case 'route': return <RouteModal {...(m.data as { dest: string })} />;
     case 'event': return <EventModal e={m.data as SeaEvent} />;
@@ -205,19 +213,17 @@ function SceneModal({ s }: { s: Scene }) {
   useEffect(() => { warm(art); warm(artAt(s, i + 1 < s.lines.length ? i + 1 : i)); }, [s, i]);
   // the three captains speak with their seals; everyone else with a monogram
   const seal = (who: string) => (Object.keys(HERO) as (keyof typeof HERO)[]).find((id) => HERO[id].name.split(' ')[0] === who);
-  const next = () => {
-    if (i < s.lines.length - 1) setI(i + 1);
-    else { closeModal(); if (s.ending) openModal('ending'); }
-  };
+  const end = () => { closeModal(); if (s.ending) openModal('ending'); };
+  const next = () => { if (i < s.lines.length - 1) setI(i + 1); else end(); };
+  if (art) return <CinemaScene s={s} i={i} art={art} next={next} end={end} seal={seal} />;
   return (
-    <div class={`scrim scene-scrim${art ? ' has-art' : ''}`} onClick={next}>
-      {art && <img class="scene-art" key={art} src={art} alt="" decoding="async" />}
+    <div class="scrim scene-scrim" onClick={next}>
       <div class="scene paper frame corners" onClick={(e) => { e.stopPropagation(); next(); }}>
         <div class="scene-head">
           <span class="h-sub">{s.latin}</span>
           <span class="h-title" style="font-size:1.05rem">{s.title}</span>
           <span class="f1" />
-          <button class="btn ghost xs" onClick={(e) => { e.stopPropagation(); closeModal(); if (s.ending) openModal('ending'); }}>건너뛰기</button>
+          <button class="btn ghost xs" onClick={(e) => { e.stopPropagation(); end(); }}>건너뛰기</button>
         </div>
         <div class="scene-body">
           {line.who ? (
@@ -232,6 +238,50 @@ function SceneModal({ s }: { s: Scene }) {
         </div>
         <div class="scene-foot tiny muted"><span class="num">{i + 1} / {s.lines.length}</span><span>화면을 누르면 계속</span></div>
       </div>
+    </div>
+  );
+}
+
+/** A scene with a painting, played like a film: the picture fills the screen and is shown alone for a moment
+ *  (and again whenever it changes), the words come as subtitles in a low band at the foot, the title sits as a
+ *  caption in the corner, and the eye button hides the words to look at the picture. A tap during the pause
+ *  brings the words at once. */
+function CinemaScene({ s, i, art, next, end, seal }: { s: Scene; i: number; art: string; next: () => void; end: () => void; seal: (w: string) => string | undefined }) {
+  const line = s.lines[i];
+  const [shown, setShown] = useState(''); // the painting whose quiet moment is over
+  const [peek, setPeek] = useState(false);
+  const pausing = shown !== art;
+  useEffect(() => {
+    if (shown === art) return;
+    const t = setTimeout(() => setShown(art), shown ? 900 : 1300);
+    return () => clearTimeout(t);
+  }, [art, shown]);
+  const tap = () => {
+    if (peek) { setPeek(false); return; }
+    if (pausing) { setShown(art); return; }
+    next();
+  };
+  const face = line.who ? (hasPortrait(line.who) ? <Portrait who={line.who} size={PAINTED[line.who] ? 64 : 52} /> : seal(line.who) ? <Crest hero={seal(line.who) as keyof typeof HERO} size={46} tone="light" /> : <Monogram name={line.who} size={44} />) : null;
+  return (
+    <div class={`scrim cinema${pausing || peek ? ' bare' : ''}`} onClick={tap}>
+      <img class="cinema-art" key={art} src={art} alt="" decoding="async" />
+      <div class="cinema-cap">
+        <span class="fell">{s.latin}</span>
+        <b class="serif">{s.title}</b>
+      </div>
+      <div class="cinema-tools">
+        <button class="cinema-btn" aria-label={peek ? '글 보기' : '그림만 보기'} onClick={(e) => { e.stopPropagation(); setPeek(!peek); }}><Icon name={peek ? 'scroll' : 'eye'} /></button>
+        <button class="cinema-btn" onClick={(e) => { e.stopPropagation(); end(); }}>건너뛰기</button>
+      </div>
+      <div class="cinema-sub" key={i}>
+        {face && <div class="cinema-face">{face}</div>}
+        <div class="cinema-words">
+          {line.who && <div class="cinema-who serif">{line.who}</div>}
+          <p class={`serif cinema-text${line.who ? '' : ' narr'}`}>{line.text}</p>
+        </div>
+        <span class="cinema-step num">{i + 1}/{s.lines.length}</span>
+      </div>
+      {peek && <div class="cinema-hint">화면을 누르면 글이 돌아옵니다</div>}
     </div>
   );
 }
