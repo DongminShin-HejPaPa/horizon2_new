@@ -206,11 +206,11 @@ function DiscoveryModal({ id }: { id: string }) {
 function DiagModal() {
   const [text, setText] = useState(viewportInfo());
   return (
-    <Modal sub="Mensura" title="화면 정보" onClose={closeModal} foot={<>
-      <button class="btn ghost" onClick={() => { refit(); setTimeout(() => setText(viewportInfo()), 700); }}>높이 다시 맞추기</button>
-      <button class="btn" onClick={closeModal}>닫기</button>
-    </>}>
-      <p class="tiny muted serif" style="margin:0 0 .4rem">화면 아래에 빈 띠가 보일 때 이 창을 열어 캡처해 보내 주세요. 원인을 찾는 데 씁니다.</p>
+    <Modal sub="Mensura" title="화면 정보" onClose={closeModal} top wide>
+      <div class="flex gap-s" style="align-items:center;margin-bottom:.4rem">
+        <span class="tiny muted serif f1">화면 아래에 빈 띠가 보일 때 이 창을 캡처해 보내 주세요. 원인을 찾는 데 씁니다.</span>
+        <button class="btn ghost sm" onClick={() => { refit(); setTimeout(() => setText(viewportInfo()), 700); }}>다시 맞추기</button>
+      </div>
       <pre class="diag">{text}</pre>
     </Modal>
   );

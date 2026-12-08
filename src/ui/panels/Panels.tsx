@@ -261,6 +261,7 @@ function Menu() {
         </div>
       )}
       <p class="tiny muted serif" style="margin-top:1rem">이 기기에는 입항할 때, 항해 중 열흘마다, 앱을 닫을 때 자동으로 저장된다. 지도 데이터 © Natural Earth.</p>
+      <p class="tiny muted fell" style="margin:.2rem 0 0">Editio {__EDITION__.time} · {__EDITION__.commit}</p>
     </div>
     <CloudCard />
     </div>

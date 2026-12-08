@@ -1,12 +1,12 @@
 import type { ComponentChildren } from 'preact';
 import { Icon } from './Icon';
 
-export function Modal({ title, sub, children, foot, onClose, wide, tone }: {
+export function Modal({ title, sub, children, foot, onClose, wide, tone, top }: {
   title?: ComponentChildren; sub?: ComponentChildren; children?: ComponentChildren; foot?: ComponentChildren;
-  onClose?: () => void; wide?: boolean; tone?: 'bad' | 'good' | 'calm';
+  onClose?: () => void; wide?: boolean; tone?: 'bad' | 'good' | 'calm'; top?: boolean;
 }) {
   return (
-    <div class="scrim" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
+    <div class={`scrim${top ? ' at-top' : ''}`} onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
       <div class={`modal paper frame corners ${wide ? 'wide' : ''}`} style={wide ? 'max-width:min(46rem, calc(100vw - 1.5rem))' : ''}>
         {(title || onClose) && (
           <div class="modal-head flex" style="align-items:flex-start;gap:.6rem">

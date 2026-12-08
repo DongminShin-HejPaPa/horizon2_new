@@ -29,6 +29,7 @@ export function viewportInfo() {
   const deep = document.elementFromPoint(window.innerWidth / 2, height() - 2);
   const name = (el: Element | null) => (el ? (el.id || el.className || el.tagName).toString().slice(0, 30) : 'none');
   return [
+    `edition ${__EDITION__.commit} (${__EDITION__.time})`,
     `inner ${window.innerWidth}×${window.innerHeight}  outer ${window.outerWidth}×${window.outerHeight}`,
     `visual ${vv ? `${Math.round(vv.width)}×${Math.round(vv.height)} top ${Math.round(vv.offsetTop)} scale ${vv.scale}` : '-'}`,
     `screen ${screen.width}×${screen.height}  dpr ${devicePixelRatio}  ${screen.orientation?.type ?? ''}`,

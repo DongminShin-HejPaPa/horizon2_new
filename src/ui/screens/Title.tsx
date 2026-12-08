@@ -126,12 +126,13 @@ export function Title() {
         )}
       </div>
       {gate && <button class="fill title-gate-hit" aria-label="시작" onClick={() => { startMusic(); setTapped(true); if (pending) startUpdate(); }} />}
+      {/* at the top, where nothing can cut it off; five taps open the screen-info box */}
+      <button class="title-edition" aria-label="최근 업데이트" onClick={(e) => { e.stopPropagation(); if (++taps >= 5) { taps = 0; openModal('diag'); } }}>Editio {__EDITION__.time}{__EDITION__.commit && ` · ${__EDITION__.commit}`}</button>
       <button class="title-sound icon-btn" onClick={() => setMusic(!music)} aria-label={music ? '음악 끄기' : '음악 켜기'}>
         <Icon name={music ? 'sound' : 'mute'} />
       </button>
       <div class="title-foot">
         <span class="fell">Mare incognitum · 미지의 바다가 기다린다</span>
-        <span class="title-edition" title="최근 업데이트" onClick={(e) => { e.stopPropagation(); if (++taps >= 5) { taps = 0; openModal('diag'); } }}>Editio {__EDITION__.time}{__EDITION__.commit && ` · ${__EDITION__.commit}`}</span>
       </div>
     </div>
   );
