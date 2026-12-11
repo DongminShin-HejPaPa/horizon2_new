@@ -233,8 +233,8 @@ const ELENA: Chapter[] = [
       scene: () => ({ title: '정향의 귀환', latin: 'Caryophyllum', art: 'el-cloves', lines: [
         { who: null, text: '리알토 시장에 정향 향이 진동한다. 상인들이 로레단의 창고 앞에 줄을 섰다.' },
         G.flags.seen_offer
-          ? { who: '조반니', text: '아가씨, 그 제노바 사람이 또 왔습니다. 오타비오 카르보네요.' }
-          : { who: '조반니', text: '아가씨, 제노바에서 손님이 오셨습니다. 카르보네 상회의 당주, 오타비오 카르보네입니다.' },
+          ? { who: '조반니', text: '아가씨, 그 제노바 사람이 또 왔습니다. 오타비오 카르보네요.', art: 'el-offer' }
+          : { who: '조반니', text: '아가씨, 제노바에서 손님이 오셨습니다. 카르보네 상회의 당주, 오타비오 카르보네입니다.', art: 'el-offer' },
         { who: '카르보네', text: '훌륭하오, 로레단 양. 그 향료 항로, 내게 파시오. 값은 부르는 대로 드리지. 아버님 선단의 보험도 우리 상회가 들어 드렸었소.' },
         { who: '엘레나', text: '아버지 선단의 보험을요? 그런 이야기는 장부 어디에도 없었는데요. 항로는 팔지 않아요.' },
         ...(G.flags.seen_warehouse ? [
@@ -301,7 +301,7 @@ const THOMAS: Chapter[] = [
     target: () => (finds() >= 5 ? portT('london', '화이트홀') : hintT('스승의 메모')),
     done: () => reported() >= 5 && at('london'),
     finish: () => { G.gold += 5000; G.flags.patron = PATRON; if (!G.items.includes('quadrant')) G.items.push('quadrant'); addFame('explore', 100); },
-    scene: () => ({ title: '왕실의 후원', latin: 'Patronus Regius', lines: [
+    scene: () => ({ title: '왕실의 후원', latin: 'Patronus Regius', art: 'th-court', lines: [
       { who: null, text: '화이트홀 궁. 국왕 앞에 펼쳐진 해도 위로 새로 그린 해안선이 반짝인다.' },
       { who: '궁정 대신', text: '폐하께서 기뻐하신다. 5천 두카트와 왕실 천문관의 사분의를 하사하노라. 또한 해도가 완성될 때까지 왕실이 다달이 300두카트를 대겠노라.' },
       { who: '하트', text: '이제 말해 줄 때가 됐군. 자네 스승은 3년 전 베네치아 로레단 가의 선단을 타고 리스본을 떠났네. 해도의 서쪽 절반을 품에 안고.' },
@@ -315,7 +315,7 @@ const THOMAS: Chapter[] = [
       target: () => portT('venice', '로레단 저택'),
       done: () => at('venice'),
       finish: () => { G.gold += 2000; },
-      scene: () => ({ title: '로레단 가의 상속녀', latin: 'Heres', lines: [
+      scene: () => ({ title: '로레단 가의 상속녀', latin: 'Heres', art: 'el-guest', lines: [
         { who: null, text: '대운하 옆 로레단 저택. 검은 상복의 젊은 여인이 장부 한 권을 내밀었다.' },
         { who: '엘레나', text: '엘레나 로레단이에요. 아버지 장부에 그레이브스 님이 떠나기 전날 밤 쓰신 편지가 끼워져 있었어요.' },
         { who: null, text: '"해도의 서쪽 절반은 내가 지니고 간다. 내가 돌아오지 못하면 카보베르데 남서쪽 바다를 찾아라. 답은 여백에 있다. — E. G."' },
@@ -329,11 +329,11 @@ const THOMAS: Chapter[] = [
       target: () => ({ lon: WRECK[0], lat: WRECK[1], label: '선단이 사라진 바다' }),
       done: () => !G.at.port && distKm(G.at.lon, G.at.lat, WRECK[0], WRECK[1]) < 160,
       finish: () => { addFame('explore', 150); addXp('explore', 150); for (const id of ['elephanta', 'adamspeak', 'tiger']) if (!G.found[id] && !G.hints.includes(id)) G.hints.push(id); },
-      scene: () => ({ title: '산호초 위의 돛대', latin: 'Naufragium', lines: [
+      scene: () => ({ title: '산호초 위의 돛대', latin: 'Naufragium', art: 'th-wreck', lines: [
         { who: null, text: '산호초 위로 부러진 돛대 하나가 비스듬히 솟아 있다. 썰물에 드러난 모래톱에 쇠테를 두른 상자가 묻혀 있었다.' },
         { who: '하트', text: 'E. G.… 자네 스승의 상자일세. 바닷물이 스며들지 않았어.' },
         { who: '토머스', text: '항해 일지와 메모뿐이에요. 해도 서쪽 절반은… 없어요. 그리고 이건 검게 칠한 돛 조각이네요.' },
-        { who: null, text: '그때 수평선에서 돛 하나가 다가왔다. 포르투갈 깃발의 레돈다, 산 가브리엘호다.' },
+        { who: null, text: '그때 수평선에서 돛 하나가 다가왔다. 포르투갈 깃발의 레돈다, 산 가브리엘호다.', art: 'th-sail' },
         { who: '라파엘', text: '이 바다에서 무엇을 찾소? …그 돛 조각, 바르텔의 것이오. 내 형도 이 바다에서 놈에게 당했지.' },
         { who: '토머스', text: '스승님의 해도를 그 해적이 가져갔다는 말씀이군요.' },
         { who: '라파엘', text: '놈을 잡으면 해도는 당신에게 돌려주겠소. 소자 가문의 이름을 걸고.' },
@@ -360,7 +360,7 @@ const THOMAS: Chapter[] = [
       },
       scene: () => {
         const joined = G.officers.some((x) => x.id === 'rashid');
-        return { title: '말린디의 별잡이', latin: 'Stellarum Lector', lines: [
+        return { title: '말린디의 별잡이', latin: 'Stellarum Lector', art: 'th-malindi', lines: [
           { who: null, text: '말린디의 부두. 흰 터번을 쓴 노인이 토머스가 내민 일지를 한참 들여다보았다.' },
           { who: '라시드', text: '이 별 기록법은 우리 할아버지의 책에서 나온 것이오. 별의 높이를 손가락 마디로 재는 법이지. 이 잉글랜드인은 할아버지의 책을 읽었군.' },
           { who: '토머스', text: '스승님은 대서양에서 돌아오지 못하셨어요. 그런데 왜 인도양의 별을 적어 두셨을까요?' },
@@ -378,7 +378,7 @@ const THOMAS: Chapter[] = [
       target: () => (finds() >= FINDS_INDIA ? portT('calicut', '인도의 별 아래') : hintT('소문의 발견물')),
       done: () => finds() >= FINDS_INDIA && !!G.at.port && PORT[G.at.port].region === 7,
       finish: () => { addFame('explore', 300); },
-      scene: () => ({ title: '여백의 메모', latin: 'Marginalia', lines: [
+      scene: () => ({ title: '여백의 메모', latin: 'Marginalia', art: 'th-stars', lines: [
       G.officers.some((x) => x.id === 'rashid')
         ? { who: null, text: '인도의 밤하늘 아래, 라시드가 별의 높이를 재어 불러 주었다. 토머스가 스승의 숫자와 맞춰 보는 동안, 촛불에 그을린 여백에서 레몬즙으로 쓴 숨은 글씨가 떠올랐다.' }
         : { who: null, text: '인도의 밤하늘 아래, 토머스는 스승의 일지를 촛불에 비추다 여백에서 레몬즙으로 쓴 숨은 글씨를 발견했다.' },
@@ -408,7 +408,7 @@ const THOMAS: Chapter[] = [
           log('라파엘에게서 나우 "그레이브스"를 받았다.', 'story');
         } else { G.gold += 15000; G.flags.gotNau = 2; }
       },
-      scene: () => ({ title: '되찾은 해도', latin: 'Charta Recepta', lines: [
+      scene: () => ({ title: '되찾은 해도', latin: 'Charta Recepta', art: 'th-belem', lines: [
         { who: null, text: '리스본, 벨렝의 부두. 라파엘이 기름 먹인 가죽 통을 건넸다. 통 안에서 스승의 손때 묻은 해도가 펼쳐졌다.' },
         { who: '라파엘', text: '바르텔의 선실에 있었소. 놈은 이걸 제노바 상인에게 팔 생각이었지. 베네치아의 엘레나 양에게도 빚을 갚았소. 놈의 뒷돈을 댄 자의 편지를 보냈으니.' },
         { who: '토머스', text: '남쪽 대륙 끝의 해협, 그 너머의 끝없는 바다… 스승님은 정말 이 길을 보신 거예요.' },
@@ -431,7 +431,7 @@ const THOMAS: Chapter[] = [
           : !G.found.magellan ? { lon: -70.9, lat: -53.5, label: '남쪽 대륙 끝의 문' }
             : lonDone() < 200 ? portT('guam', '도둑들의 섬') : null),
       ensure: () => {
-        beat('strait', !!G.found.magellan, () => ({ title: '남쪽 바다 너머의 문', latin: 'Fretum', lines: [
+        beat('strait', !!G.found.magellan, () => ({ title: '남쪽 바다 너머의 문', latin: 'Fretum', art: 'th-strait', lines: [
           { who: null, text: '거센 물살이 휘도는 좁은 해협. 양쪽 기슭에서 밤마다 원주민의 모닥불이 점점이 타오른다.' },
           { who: '하트', text: '자네 스승의 메모, "남쪽 바다 너머의 문"… 바로 여기였군.' },
           { who: '토머스', text: '이 문을 지나면 아무도 끝을 모르는 바다예요. 스승님의 숫자가 맞다면 다음 육지까지 석 달은 걸릴 거예요.' },
@@ -445,7 +445,7 @@ const THOMAS: Chapter[] = [
           const near = DISCOVERIES.filter((d) => !G.found[d.id] && !d.inland && !G.hints.includes(d.id))
             .sort((a, b) => distKm(G.at.lon, G.at.lat, a.lon, a.lat) - distKm(G.at.lon, G.at.lat, b.lon, b.lat)).slice(0, FINDS_ALL - finds() + 2);
           for (const d of near) G.hints.push(d.id);
-          play({ title: '남은 여백', latin: 'Lacunae', lines: [
+          play({ title: '남은 여백', latin: 'Lacunae', art: 'th-gaps', lines: [
             { who: '하트', text: '세상을 한 바퀴 돌았네, 토머스. 하지만 해도를 보게. 아직 빈칸이 군데군데 남았어.' },
             { who: '토머스', text: '스승님이라면 빈칸을 남긴 채 돌아가진 않으셨을 거예요. 해도에 표시한 곳들을 마저 채우고 런던으로 가요.' },
           ] });
@@ -463,14 +463,14 @@ const RAFAEL: Chapter[] = [
     goal: () => (G.tally.pirates >= 3 ? '해적 셋을 바다에 묻었다. 가까운 항구에 들러 소식을 들어라.' : '해적 함대 3개를 격파하라. 상관에서 "해적 토벌" 의뢰를 맡으면 해적이 숨은 곳을 알 수 있다. (해도의 함대를 눌러 공격)'),
     progress: () => [Math.min(3, G.tally.pirates), 3],
     target: () => (G.tally.pirates >= 3 ? null : pirateT()),
-    ensure: () => beat('wing', G.tally.pirates >= 1 && G.tally.pirates < 3, () => ({ title: '검은 날개', latin: 'Ala Nigra', lines: [
+    ensure: () => beat('wing', G.tally.pirates >= 1 && G.tally.pirates < 3, () => ({ title: '검은 날개', latin: 'Ala Nigra', art: 'ra-wing', lines: [
       { who: null, text: '불타는 해적선의 돛대에서 멘데스가 깃발 하나를 끌어내렸다. 검은 천에 흰 실로 날개 하나가 수놓여 있다.' },
       { who: '멘데스', text: '함장님, 이 표식… 검은 돛의 날개입니다. 이 녀석들, 바르텔에게 몫을 바치던 졸개들이군요.' },
       { who: '라파엘', text: '놈의 그림자가 이 바다까지 뻗어 있다는 거지. 계속 간다, 티아구. 깃털을 하나씩 뽑다 보면 몸통이 나온다.' },
     ] })),
     done: () => G.tally.pirates >= 3 && !!G.at.port,
     finish: () => { addFame('battle', 150); G.gold += 3000; },
-    scene: () => ({ title: '사략선장의 이름', latin: 'Corsarius', lines: [
+    scene: () => ({ title: '사략선장의 이름', latin: 'Corsarius', art: 'ra-bounty', lines: [
       { who: null, text: '항구마다 소문이 돈다. 해적을 셋이나 바다에 묻은 포르투갈 사략선이 있다고.' },
       { who: '멘데스', text: '리스본의 해군 제독이 포상금을 보내왔습니다. 3천 두카트. 체면이 말이 아니겠군요. 그리고 함장님, 알아낸 게 있습니다.' },
       { who: '멘데스', text: '형님의 산타 클라라는 베네치아 로레단 가의 선단을 호위하다 사라졌습니다. 그 집 딸이 지금 베네치아에서 아버지의 빚과 싸우고 있다더군요.' },
@@ -482,7 +482,7 @@ const RAFAEL: Chapter[] = [
       goal: () => '베네치아로 가서 로레단 가의 상속녀를 만나라.',
       target: () => portT('venice', '로레단 저택'),
       done: () => at('venice'),
-      scene: () => ({ title: '로레단 가의 상속녀', latin: 'Heres', lines: [
+      scene: () => ({ title: '로레단 가의 상속녀', latin: 'Heres', art: 'el-guest', lines: [
         { who: null, text: '로레단 저택. 장부를 펼친 젊은 여인이 포르투갈 사략선장을 차갑게 올려다보았다.' },
         { who: '엘레나', text: '사략선장이라면 반쯤은 해적 아닌가요? 아버지 장부를 아무에게나 보여 드릴 순 없어요.' },
         { who: '라파엘', text: '그 선단을 호위한 산타 클라라의 함장이 내 형이었소. 나도 그 바다에서 가족을 잃었소.' },
@@ -497,7 +497,7 @@ const RAFAEL: Chapter[] = [
       ensure: () => { storyFleet(ADRIATIC); },
       done: () => !!G.flags.beat_adriatic && at('venice'),
       finish: () => { G.gold += 5000; },
-      scene: () => ({ title: '장부의 마지막 쪽', latin: 'Ultima Pagina', lines: [
+      scene: () => ({ title: '장부의 마지막 쪽', latin: 'Ultima Pagina', art: 'ra-lastpage', lines: [
         { who: null, text: '늑대의 깃발을 내건 라파엘의 배가 베네치아로 돌아오자, 엘레나가 약속대로 장부를 펼쳤다. 탁자 위에는 금화 5,000두카트도 놓여 있었다.' },
         { who: '엘레나', text: '포탄값이에요. 아버지 선단은 리스본을 떠나 카보베르데를 거쳐 남쪽으로 가려 했어요. 잉글랜드인 그레이브스의 해도를 따라서요.' },
         { who: '엘레나', text: '이상한 게 하나 있어요. 출항 전날 제노바의 카르보네 상회가 화물에 시세의 세 배짜리 보험을 들었어요.' },
@@ -513,7 +513,7 @@ const RAFAEL: Chapter[] = [
       enter: () => { storyFleet(LOPE); },
       ensure: () => { storyFleet(LOPE); },
       done: () => !!G.flags.beat_lope,
-      scene: () => ({ title: '외눈 로페', latin: 'Captivus', lines: [
+      scene: () => ({ title: '외눈 로페', latin: 'Captivus', art: 'ra-lope', lines: [
         { who: null, text: '돛대에 묶인 로페가 남은 한쪽 눈으로 라파엘을 노려보았다.' },
         { who: '로페', text: '두목은 카보베르데 남쪽, 해도에 없는 바다에 숨어 있소. 암초 사이로 들어가는 길은 우리만 알지. 제노바 놈들이 돈을 대니 대포도 넉넉하고.' },
         { who: '멘데스', text: '해도에 없는 바다라… 함장님, 그 근처 바다를 그리고 다니는 잉글랜드 탐험가가 지금 리스본에 와 있답니다.' },
@@ -525,7 +525,7 @@ const RAFAEL: Chapter[] = [
       target: () => portT('lisbon', '토머스'),
       done: () => at('lisbon'),
       finish: () => { revealChart('chart_africa'); },
-      scene: () => ({ title: '지도장이', latin: 'Cartographus', lines: [
+      scene: () => ({ title: '지도장이', latin: 'Cartographus', art: 'ra-inn', lines: [
         { who: null, text: '리스본의 여관. 젊은 잉글랜드인이 식탁 위에 젖은 해도를 펼쳤다.' },
         { who: '토머스', text: '토머스 렌입니다. 카보베르데 남서쪽 바다를 직접 쟀어요. 암초 사이로 큰 배가 숨을 만한 만이 하나 있습니다. 여기요.' },
         { who: '토머스', text: '제 스승 그레이브스도 당신 형님의 배와 함께 그 바다에서 돌아오지 못했습니다. 스승님의 해도 서쪽 절반을 바르텔이 가지고 있을 거예요.' },
@@ -543,8 +543,8 @@ const RAFAEL: Chapter[] = [
     done: () => !!G.flags.bartelDefeated || !!G.flags.beat_bartel,
     finish: () => { G.gold += 8000; },
     scene: () => ({ title: '흑익호의 선실', latin: 'Vela Nigra', lines: [
-      { who: null, text: '검은 돛이 불길 속에 가라앉기 직전, 라파엘은 흑익호의 선실로 뛰어들었다.' },
-      { who: null, text: '벽에는 형 주앙의 칼이 걸려 있었다. 탁자 위에는 기름 먹인 가죽 통 하나와 붉은 밀랍으로 봉한 편지 한 통.' },
+      { who: null, text: '검은 돛이 불길 속에 가라앉기 직전, 라파엘은 흑익호의 선실로 뛰어들었다.', art: 'ra-burning' },
+      { who: null, text: '벽에는 형 주앙의 칼이 걸려 있었다. 탁자 위에는 기름 먹인 가죽 통 하나와 붉은 밀랍으로 봉한 편지 한 통.', art: 'ra-cabin' },
       { who: '멘데스', text: '이 편지… 제노바 카르보네 상회의 인장입니다. "로레단 선단을 처리한 값, 3,000두카트."' },
       { who: '라파엘', text: '형님. 이제야 찾았습니다.' },
       { who: '라파엘', text: '해도는 지도장이에게, 편지는 베네치아의 엘레나에게. 약속은 지킨다. 베네치아로 간다, 티아구.' },
@@ -622,7 +622,7 @@ export function prologue(): Scene {
     ],
   };
   if (G.hero === 'thomas') return {
-    title: '서장 · 스승의 유품', latin: 'Londinium, MDXXII',
+    title: '서장 · 스승의 유품', latin: 'Londinium, MDXXII', art: 'th-workshop',
     lines: [
       { who: null, text: '1522년 봄, 런던. 템스 강변의 작은 공방에 촛불이 흔들린다.' },
       { who: '하트', text: '3년 전 떠나신 그레이브스 선생님에게선 끝내 소식이 없네. 남은 건 떠나기 전에 보내신 이 해도 한 장뿐이야. 반은 그렸고, 반은 텅 비었지.' },
@@ -634,7 +634,7 @@ export function prologue(): Scene {
     ],
   };
   return {
-    title: '서장 · 쫓겨난 장교', latin: 'Lisboa, MDXXII',
+    title: '서장 · 쫓겨난 장교', latin: 'Lisboa, MDXXII', art: 'ra-belem',
     lines: [
       { who: null, text: '1522년 봄, 리스본. 벨렝의 탑 아래로 함대가 줄지어 떠난다. 그 대열에 라파엘의 자리는 없다.' },
       { who: '멘데스', text: '함장님, 궁정에서 사략 허가장이 나왔습니다. 해군은 버렸어도 왕실은 우리 칼이 아쉬운 모양이지요.' },
@@ -713,7 +713,7 @@ function ending() {
   const lines: Line[] = G.hero === 'elena' ? [
     { who: null, text: '1년 뒤, 베네치아 대운하. 로레단 저택의 창고마다 세상 끝에서 온 물건이 가득하다.' },
     { who: '조반니', text: '알렉산드리아, 리스본, 말라카까지… 로레단의 깃발이 걸린 상관이 바다를 잇고 있습니다. 호위는 포르투갈의 소자 제독이 맡아 주시고요.' },
-    { who: null, text: '총독궁 회랑에는 런던의 토머스 렌이 완성한 세계 해도가 걸렸다. 한쪽 귀퉁이에 작은 글씨가 있다. "로레단 가의 후원으로."' },
+    { who: null, art: 'th-ending', text: '총독궁 회랑에는 런던의 토머스 렌이 완성한 세계 해도가 걸렸다. 한쪽 귀퉁이에 작은 글씨가 있다. "로레단 가의 후원으로."' },
     { who: '엘레나', text: '아버지, 보고 계세요? 바다에서 잃은 걸 바다에서 되찾았어요.' },
     { who: null, text: '공화국은 그녀를 "바다의 상인"이라 불렀다. 로레단 가의 이름은 리알토의 돌에 새겨졌다.' },
   ] : G.hero === 'thomas' ? [
