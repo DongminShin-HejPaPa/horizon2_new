@@ -194,11 +194,12 @@ function FleetModal({ id, approach }: { id: number; approach: boolean }) {
 
 function DiscoveryModal({ id }: { id: string }) {
   const d = DISCOVERY[id];
+  const art = sceneArt(`d-${id}`);
   return (
-    <Modal sub={`Inventum · ${d.cat}`} title={d.name}
+    <Modal sub={`Inventum · ${d.cat}`} title={d.name} art={art}
       foot={<button class="btn" onClick={() => { closeModal(); }}>해도에 기록</button>}>
       <div class="disc">
-        <svg viewBox="0 0 60 60" width="64" height="64" class="disc-star"><path d="M30 4l6.5 17.5L55 23l-14.5 11.5L45 53 30 42.5 15 53l4.5-18.5L5 23l18.5-1.5z" fill="none" stroke="#a88438" stroke-width="2" /><circle cx="30" cy="30" r="5" fill="#8e2c1f" /></svg>
+        {!art && <svg viewBox="0 0 60 60" width="64" height="64" class="disc-star"><path d="M30 4l6.5 17.5L55 23l-14.5 11.5L45 53 30 42.5 15 53l4.5-18.5L5 23l18.5-1.5z" fill="none" stroke="#a88438" stroke-width="2" /><circle cx="30" cy="30" r="5" fill="#8e2c1f" /></svg>}
         <p class="serif event-text f1">{d.desc}</p>
       </div>
       <p class="small muted">본국 항구의 총독부나 궁정에 보고하면 {fmt(d.reward)} 두카트와 명성을 받는다.</p>
