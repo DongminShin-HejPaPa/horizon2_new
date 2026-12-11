@@ -1,3 +1,4 @@
+import { sceneArt } from '../ui/kit/art';
 import { useState } from 'preact/hooks';
 import { B, resolveDuel } from './engine';
 import { G } from '../game/store';
@@ -17,6 +18,7 @@ const TELL: Record<Move, string[]> = {
   guard: ['상대가 칼을 세워 몸을 가린다.', '한 걸음 물러서며 숨을 고른다.'],
 };
 
+const DUEL_ART = sceneArt('res-duel');
 export function Duel() {
   const f = B ? npcById(B.fleetId) : null;
   const boss = B?.enemyKind === 'boss';
@@ -59,7 +61,7 @@ export function Duel() {
   };
 
   return (
-    <div class="scrim duel-scrim">
+    <div class="scrim duel-scrim" style={DUEL_ART ? `background-image:linear-gradient(rgba(26,19,12,.55),rgba(26,19,12,.55)),url(${DUEL_ART})` : ''}>
       <div class="duel paper frame corners">
         <div class="duel-head"><span class="h-sub">Singulare Certamen</span><span class="h-title">일기토 · {round}합</span></div>
         <div class="duel-row">

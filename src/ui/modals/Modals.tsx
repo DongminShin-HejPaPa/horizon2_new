@@ -115,9 +115,13 @@ function RouteModal({ dest }: { dest: string }) {
   );
 }
 
+const EVENT_ART: Record<string, string> = {
+  Tempestas: 'ev-storm', Scorbutus: 'ev-scurvy', Mures: 'ev-rats', Febris: 'ev-fever',
+  Incendium: 'ev-fire', Naufragium: 'ev-flotsam', Epistula: 'ev-bottle', Seditio: 'ev-mutiny',
+};
 function EventModal({ e }: { e: SeaEvent }) {
   return (
-    <Modal sub={e.latin} title={e.title} tone={e.tone === 'bad' ? 'bad' : undefined}
+    <Modal sub={e.latin} title={e.title} tone={e.tone === 'bad' ? 'bad' : undefined} art={sceneArt(EVENT_ART[e.latin])}
       foot={<button class="btn" onClick={closeModal}>계속</button>}>
       <p class="serif event-text">{e.text}</p>
       <ul class="event-lines">{e.lines.map((l, i) => <li key={i} class={e.tone === 'bad' ? 'loss' : e.tone === 'good' ? 'gain' : ''}>{l}</li>)}</ul>
@@ -307,7 +311,7 @@ function TitleModal({ rank }: { rank: number }) {
   const c = COURTS[G.nation];
   const name = titleName(rank, G.nation);
   return (
-    <Modal sub="Dignitas" title={`${name} ${c.rank} 수여`} foot={<button class="btn" onClick={closeModal}>감사히 받들겠습니다</button>}>
+    <Modal sub="Dignitas" title={`${name} ${c.rank} 수여`} art={sceneArt('res-title')} foot={<button class="btn" onClick={closeModal}>감사히 받들겠습니다</button>}>
       <div class="center" style="flex-direction:column;gap:.6rem;padding:.4rem 0">
         <Crest hero={G.hero} size={84} motto={HERO[G.hero].motto} />
         <p class="serif" style="text-align:center;margin:0">{c.grant(name)}<br />이제 함대를 <b>{t.ships}척</b>까지 거느릴 수 있으며, 매달 <b>{fmt(t.stipend)}</b> 두카트의 봉록을 받는다.</p>
@@ -350,7 +354,7 @@ function WreckModal() {
     setUI({ screen: 'port', facility: 'harbor' });
   };
   return (
-    <Modal sub="Naufragium" title="유령선" tone="bad" foot={<button class="btn" onClick={recover}>{PORT[G.lastPort].name}에서 다시 시작</button>}>
+    <Modal sub="Naufragium" title="유령선" tone="bad" art={sceneArt('res-wreck')} foot={<button class="btn" onClick={recover}>{PORT[G.lastPort].name}에서 다시 시작</button>}>
       <p class="serif">갑판 위에 움직이는 사람이 아무도 없다. 표류하던 배는 지나가던 어선에 발견되어 {PORT[G.lastPort].name}까지 끌려갔다. 화물은 모두 사라졌고, 남은 돈의 일부를 구조비로 치렀다.</p>
     </Modal>
   );
@@ -360,7 +364,7 @@ export interface BattleSummary { win: boolean; fled?: boolean; gold: number; cap
 function BattleResult({ r }: { r: BattleSummary }) {
   const done = () => { closeModal(); save(); setUI({ paused: false }); };
   return (
-    <Modal sub={r.win ? 'Victoria' : r.fled ? 'Fuga' : 'Clades'} title={r.win ? '승리' : r.fled ? '이탈' : '패배'} tone={r.win ? 'good' : 'bad'}
+    <Modal sub={r.win ? 'Victoria' : r.fled ? 'Fuga' : 'Clades'} title={r.win ? '승리' : r.fled ? '이탈' : '패배'} tone={r.win ? 'good' : 'bad'} art={sceneArt(r.win ? 'res-win' : 'res-loss')}
       foot={<button class="btn" onClick={done}>항해 계속</button>}>
       <p class="serif">{r.win ? `${jo(r.enemy, '을')} 격파했다.` : r.fled ? '포연을 뚫고 전장을 벗어났다.' : '함대는 큰 피해를 입고 간신히 물러났다.'}</p>
       <dl class="kv">

@@ -279,7 +279,7 @@ input.range::-moz-range-thumb { width: 18px; height: 18px; background: var(--pap
 .bt-actions .btn { flex: 1; padding: 0 .3rem; }
 .bt-log { font-size: .74rem; line-height: 1.45; flex: 1; min-height: 2rem; }
 
-.duel-scrim { background: rgba(26,19,12,.6); }
+.duel-scrim { background: rgba(26,19,12,.6) center/cover no-repeat; }
 .duel { width: min(32rem, calc(100vw - 2rem)); padding: .9rem 1.2rem 1rem; box-shadow: 0 18px 50px rgba(0,0,0,.55); animation: rise .22s var(--ease); }
 .duel-head { display: flex; align-items: baseline; gap: .6rem; justify-content: center; margin-bottom: .5rem; }
 .duel-row { display: flex; align-items: center; gap: 1rem; }
