@@ -192,9 +192,11 @@ function FleetModal({ id, approach }: { id: number; approach: boolean }) {
   );
 }
 
+/** discoveries that share a painting already made for the story */
+const DISC_ART: Record<string, string> = { magellan: 'th-strait' };
 function DiscoveryModal({ id }: { id: string }) {
   const d = DISCOVERY[id];
-  const art = sceneArt(`d-${id}`);
+  const art = sceneArt(DISC_ART[id] ?? `d-${id}`);
   return (
     <Modal sub={`Inventum · ${d.cat}`} title={d.name} art={art}
       foot={<button class="btn" onClick={() => { closeModal(); }}>해도에 기록</button>}>
