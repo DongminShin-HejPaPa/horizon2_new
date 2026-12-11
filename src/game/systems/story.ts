@@ -141,7 +141,7 @@ const ELENA: Chapter[] = [
         G.flags.debt = Math.round(debt * 1.3);
         G.flags.debtTotal = (num('debtTotal') || 20000) + (num('debt') - debt);
         G.flags.debtDue = num('debtDue') + 365;
-        play({ title: '채권단의 방문', latin: 'Creditores', lines: [
+        play({ title: '채권단의 방문', latin: 'Creditores', art: 'el-creditors', lines: [
           { who: null, text: '기한이 지났다. 검은 옷의 대리인이 로레단 저택의 문을 두드렸다. 소매에 제노바 카르보네 상회의 문장이 수놓여 있다.' },
           { who: '대리인', text: '공화국의 법은 자비롭지 않습니다만, 카르보네 나리께서는 장사꾼이십니다. 이자를 얹어 한 해를 더 드리지요.' },
           { who: '엘레나', text: '…반드시 갚겠어요. 이자까지 전부. 그리고 이 집 문턱은 다시 넘지 마세요.' },
@@ -173,7 +173,7 @@ const ELENA: Chapter[] = [
       goal: () => '아버지 선단이 마지막으로 머문 리스본으로 가서 행적을 알아보라.',
       target: () => portT('lisbon'),
       done: () => at('lisbon'),
-      scene: () => ({ title: '리스본의 사략선장', latin: 'Corsarius', lines: [
+      scene: () => ({ title: '리스본의 사략선장', latin: 'Corsarius', art: 'el-tavern', lines: [
         { who: null, text: '리스본, 부두 옆 주점. 호위선 이야기를 꺼내자 구석 자리의 사내가 잔을 내려놓았다.' },
         { who: '라파엘', text: '산타 클라라의 함장 주앙 소자는 내 형이오. 3년 전 베네치아 선단을 호위하다 돌아오지 못했지.' },
         { who: '엘레나', text: '그 선단이 우리 아버지 것이었어요. 다들 폭풍이었다고 하던데요.' },
@@ -191,7 +191,7 @@ const ELENA: Chapter[] = [
         const lot = G.cargo.arms; lot.qty -= 40; if (lot.qty <= 0) delete G.cargo.arms;
         G.gold += 6000; addFame('trade', 80); addXp('trade', 120);
       },
-      scene: () => ({ title: '히베이라그란드의 약속', latin: 'Pactum', lines: [
+      scene: () => ({ title: '히베이라그란드의 약속', latin: 'Pactum', art: 'el-cabo', lines: [
         { who: null, text: '카보베르데, 히베이라그란드. 라파엘의 산 가브리엘호가 무기 상자를 받아 실었다. 금화 6,000두카트가 탁자에 놓였다.' },
         { who: '라파엘', text: '셈이 정확하군. 하나 더 알려 드리지. 그 선단에는 잉글랜드 지도 제작자 그레이브스도 타고 있었소. 런던에 그의 제자가 있다더군.' },
         { who: '엘레나', text: '아버지가 믿은 해도의 주인이네요. 그 해도는 향료의 섬으로 가는 길이었어요.' },
@@ -206,7 +206,7 @@ const ELENA: Chapter[] = [
       target: () => portT('venice'),
       done: () => at('venice'),
       finish: () => { revealChart('chart_east'); G.flags.cloveBase = num('cloveVenice'); },
-      scene: () => ({ title: '런던에서 온 손님', latin: 'Hospes', lines: [
+      scene: () => ({ title: '런던에서 온 손님', latin: 'Hospes', art: 'el-guest', lines: [
         { who: null, text: '로레단 저택의 응접실. 젊은 잉글랜드인이 낡은 해도 통을 품에 안고 일어섰다.' },
         { who: '토머스', text: '토머스 렌입니다. 에드먼드 그레이브스가 제 스승이었습니다. 스승님이 떠나기 전 런던에 보낸 해도 사본을 가지고 왔어요.' },
         { who: '엘레나', text: '아버지 장부에 그분 이름이 있었어요. 떠나기 전날 밤 쓰신 편지도요. 이건 당신이 가져야 할 것 같아요.' },
@@ -220,7 +220,7 @@ const ELENA: Chapter[] = [
       goal: () => cargo('clove') > 0 ? '정향을 베네치아로 가져가 팔아라.' : '말라카나 말루쿠 제도에서 정향을 사서, 베네치아에서 50상자를 팔아라. 세상 반대편이니 큰 배로, 희망봉을 돌며 중간 항구에서 물과 식량을 채워라.',
       progress: () => [Math.min(50, num('cloveVenice') - num('cloveBase')), 50],
       target: () => (cargo('clove') > 0 ? portT('venice') : portT('malacca', '정향 시장')),
-      ensure: () => beat('warehouse', !!G.at.port && ['malacca', 'ternate', 'ambon', 'banda'].includes(G.at.port), () => ({ title: '동방의 창고', latin: 'Horreum', lines: [
+      ensure: () => beat('warehouse', !!G.at.port && ['malacca', 'ternate', 'ambon', 'banda'].includes(G.at.port), () => ({ title: '동방의 창고', latin: 'Horreum', art: 'el-warehouse', lines: [
         { who: null, text: `${PORT[G.at.port!].name}의 부두. 정향 자루를 흥정하던 엘레나의 눈에 창고 구석에 쌓인 나무 상자들이 들어왔다.` },
         { who: '조반니', text: '아가씨, 저 상자의 낙인을 보십시오. 닻 위의 별… 로레단 상회의 표식입니다.' },
         { who: null, text: '상자 안에는 무라노 유리잔이 짚에 싸여 있었다. 3년 전 아버지의 선단이 싣고 떠난 물건이었다.' },
@@ -230,7 +230,7 @@ const ELENA: Chapter[] = [
       ] })),
       done: () => num('cloveVenice') - num('cloveBase') >= 50,
       finish: () => { addFame('trade', 400); },
-      scene: () => ({ title: '정향의 귀환', latin: 'Caryophyllum', lines: [
+      scene: () => ({ title: '정향의 귀환', latin: 'Caryophyllum', art: 'el-cloves', lines: [
         { who: null, text: '리알토 시장에 정향 향이 진동한다. 상인들이 로레단의 창고 앞에 줄을 섰다.' },
         G.flags.seen_offer
           ? { who: '조반니', text: '아가씨, 그 제노바 사람이 또 왔습니다. 오타비오 카르보네요.' }
@@ -255,7 +255,7 @@ const ELENA: Chapter[] = [
       enter: () => { storyFleet(CARBONE); },
       ensure: () => { storyFleet(CARBONE); },
       done: () => !!G.flags.beat_carbone,
-      scene: () => ({ title: '붉은 인장의 장부', latin: 'Codex', lines: [
+      scene: () => ({ title: '붉은 인장의 장부', latin: 'Codex', art: 'el-ledger', lines: [
         { who: null, text: '나포한 장부선의 선장실. 붉은 밀랍으로 봉인한 장부가 금고 바닥에 숨겨져 있었다.' },
         { who: '조반니', text: '1519년 7월… "검은 돛에 지급, 3,000두카트. 카보베르데 남쪽, 로레단 선단." 그리고 같은 달, 보험금 수령 3만 두카트.' },
         { who: '엘레나', text: '아버지의 배를 가라앉히고, 보험금을 타고, 우리 빚까지 사들였어요. 로레단 가를 통째로 삼키려고.' },
@@ -268,7 +268,7 @@ const ELENA: Chapter[] = [
       target: () => portT('venice', '십인 위원회'),
       done: () => at('venice'),
       finish: () => { G.gold += 20000; addFame('trade', 500); },
-      scene: () => ({ title: '십인 위원회', latin: 'Consilium Decem', lines: [
+      scene: () => ({ title: '십인 위원회', latin: 'Consilium Decem', art: 'council', lines: [
         { who: null, text: '총독궁의 어두운 방. 열 명의 위원이 붉은 장부를 한 장씩 넘긴다.' },
         { who: '위원장', text: '제노바 카르보네 상회는 공화국의 모든 항구에서 거래를 금한다. 몰수한 보험금 가운데 2만 두카트를 로레단 가에 돌려준다.' },
         { who: null, text: '그날 밤, 리스본에서 또 한 통의 편지가 왔다. "바르텔을 바다에 묻었소. 형의 칼과 그레이브스의 해도를 되찾았소. 해도는 런던의 그 젊은이에게 보내겠소. — 라파엘 소자"' },
@@ -556,7 +556,7 @@ const RAFAEL: Chapter[] = [
       target: () => portT('venice', '엘레나'),
       done: () => at('venice'),
       finish: () => { G.gold += 10000; addFame('battle', 300); },
-      scene: () => ({ title: '십인 위원회', latin: 'Consilium Decem', lines: [
+      scene: () => ({ title: '십인 위원회', latin: 'Consilium Decem', art: 'council', lines: [
         { who: null, text: '총독궁. 붉은 밀랍의 편지가 십인 위원회의 탁자 위에 놓였다.' },
         { who: '엘레나', text: '아버지와 당신의 형님을 죽인 건 바다가 아니었어요. 탐욕이었죠. 카르보네 상회는 이제 공화국의 어느 항구에도 발을 들이지 못해요.' },
         { who: '엘레나', text: '로레단 가의 감사예요. 1만 두카트. 그리고 앞으로 로레단의 상선은 당신의 깃발이 지켜 주면 좋겠어요.' },
@@ -729,7 +729,7 @@ function ending() {
     { who: '라파엘', text: '끝난 건 복수뿐이야, 티아구. 바다는 아직 넓다.' },
     { who: null, text: '국왕은 라파엘을 해군 제독으로 복권시켰다. 그러나 그는 끝내 사략선의 갑판을 떠나지 않았고, 로레단 가의 상선은 언제나 그의 깃발 아래 안전했다고 전해진다.' },
   ];
-  play({ title: '종장', latin: 'Finis Coronat Opus', lines, ending: true });
+  play({ title: '종장', latin: 'Finis Coronat Opus', art: `${G.hero === 'elena' ? 'el' : G.hero === 'thomas' ? 'th' : 'ra'}-ending`, lines, ending: true });
 }
 
 export function play(s: Scene) { openModal('scene', s); }
